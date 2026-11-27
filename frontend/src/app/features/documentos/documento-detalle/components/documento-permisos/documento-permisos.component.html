@@ -1,0 +1,161 @@
+<div class="tf-permisos-layout">
+  <section class="tf-panel">
+    <h2 class="tf-panel__title">
+      @if (isEditing()) {
+        Editar permiso
+      } @else if (isDraftMode()) {
+        Agregar permiso
+      } @else {
+        Otorgar permiso
+      }
+    </h2>
+
+    <form [formGroup]="form" (ngSubmit)="otorgar()" class="tf-permiso-form" novalidate>
+      <mat-radio-group formControlName="tipoDestinatario" class="tf-tipo-group">
+        <mat-radio-button value="USUARIO">Usuario</mat-radio-button>
+        <mat-radio-button value="DEPARTAMENTO">Departamento</mat-radio-button>
+      </mat-radio-group>
+
+      @if (form.controls.tipoDestinatario.value === 'USUARIO') {
+        <mat-form-field appearance="outline">
+          <mat-label>Usuario</mat-label>
+          <mat-select formControlName="usuarioId">
+            @for (user of usuariosDisponibles(); track user.id) {
+              <mat-option [value]="user.id">
+                {{ user.nombreCompleto }} (&#64;{{ user.username }} · {{ user.departamentoNombre }})
+              </mat-option>
+            }
+          </mat-select>
+          @if (form.controls.usuarioId.touched && form.controls.usuarioId.hasError('required')) {
+            <mat-error>Obligatorio.</mat-error>
+          }
+        </mat-form-field>
+      } @else {
+        <mat-form-field appearance="outline">
+          <mat-label>Departamento</mat-label>
+          <mat-select formControlName="departamentoId">
+            @for (dep of departamentos(); track dep.id) {
+              <mat-option [value]="dep.id">{{ dep.nombre }}</mat-option>
+            }
+          </mat-select>
+          @if (
+            form.controls.departamentoId.touched && form.controls.departamentoId.hasError('required')
+          ) {
+            <mat-error>Obligatorio.</mat-error>
+          }
+        </mat-form-field>
+      }
+
+      <div class="tf-permiso-checks">
+        <mat-checkbox formControlName="puedeVer">Ver</mat-checkbox>
+        <mat-checkbox formControlName="puedeDescargar">Descargar</mat-checkbox>
+        <mat-checkbox formControlName="puedeEditar">Editar</mat-checkbox>
+      </div>
+
+      @if (form.hasError('sinPermisoSeleccionado')) {
+        <p class="tf-permiso-error" role="alert">Selecciona al menos un permiso.</p>
+      }
+
+      <div class="tf-two-cols">
+        <mat-form-field appearance="outline">
+          <mat-label>Expira</mat-label>
+          <input matInput type="datetime-local" formControlName="expiraEn" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Motivo</mat-label>
+          <input matInput type="text" formControlName="motivo" placeholder="Opcional" />
+        </mat-form-field>
+      </div>
+
+      <div class="tf-permiso-submit">
+        @if (isEditing()) {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="submitting()"
+            (click)="cancelarEdicion()"
+          >
+            Cancelar
+          </button>
+        }
+        <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">
+          @if (isEditing()) {
+            Guardar cambios
+          } @else if (isDraftMode()) {
+            Agregar
+          } @else {
+            Otorgar
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="tf-panel">
+    <h2 class="tf-panel__title">{{ isDraftMode() ? 'Permisos iniciales' : 'Permisos activos' }}</h2>
+
+    @if (loading()) {
+      <app-loading-state message="Cargando..." />
+    } @else if (permisos().length === 0) {
+      <app-empty-state icon="lock" title="Sin permisos específicos" />
+    } @else {
+      <div class="tf-table-scroll">
+        <table mat-table [dataSource]="permisos()" class="tf-permisos-table">
+          <ng-container matColumnDef="destinatario">
+            <th mat-header-cell *matHeaderCellDef>Destinatario</th>
+            <td mat-cell *matCellDef="let p">
+              @if (p.username) {
+                <span>Usuario: &#64;{{ p.username }}</span>
+              } @else {
+                <span>Área: {{ p.departamentoNombre }}</span>
+              }
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="permisos">
+            <th mat-header-cell *matHeaderCellDef>Accesos</th>
+            <td mat-cell *matCellDef="let p">{{ formatPermisos(p) }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="expira">
+            <th mat-header-cell *matHeaderCellDef>Expira</th>
+            <td mat-cell *matCellDef="let p">
+              {{ p.expiraEn ? (p.expiraEn | date: 'dd/MM/yyyy HH:mm') : 'Sin vencimiento' }}
+            </td>
+          </ng-container>
+
+          @if (!isDraftMode()) {
+            <ng-container matColumnDef="otorgadoPor">
+              <th mat-header-cell *matHeaderCellDef>Otorgado por</th>
+              <td mat-cell *matCellDef="let p">{{ p.otorgadoPorUsername }}</td>
+            </ng-container>
+          }
+
+          <ng-container matColumnDef="acciones">
+            <th mat-header-cell *matHeaderCellDef>Acciones</th>
+            <td mat-cell *matCellDef="let p" class="tf-permisos-actions">
+              @if (getProteccionLabel(p); as proteccion) {
+                <span class="tf-permiso-protected">{{ proteccion }}</span>
+              } @else {
+                <button mat-button color="primary" type="button" (click)="iniciarEdicion(p)">
+                  Editar
+                </button>
+                <button mat-button color="warn" type="button" (click)="revocar(p)">
+                  {{ isDraftMode() ? 'Quitar' : 'Revocar' }}
+                </button>
+              }
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns()"
+            [class.tf-permisos-row--editing]="editingPermisoId() === row.id"
+          ></tr>
+        </table>
+      </div>
+    }
+  </section>
+</div>

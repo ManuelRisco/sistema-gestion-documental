@@ -1,0 +1,115 @@
+.tf-versiones {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background-color: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+  padding: 20px;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    button ::ng-deep .mdc-button__label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--tf-text-primary);
+  }
+}
+
+.tf-version-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-sm);
+  background-color: var(--tf-surface-subtle);
+
+  &__file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__input {
+    display: none;
+  }
+
+  &__filename {
+    font-size: 0.86rem;
+    color: var(--tf-text-primary);
+    font-weight: 500;
+  }
+
+  &__error {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--tf-error-fg);
+  }
+
+  &__progress {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+.tf-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tf-versiones-table {
+  width: 100%;
+}
+
+.tf-version-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tf-archivo-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  small {
+    color: var(--tf-text-secondary);
+    font-size: 0.78rem;
+  }
+}
+
+.tf-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

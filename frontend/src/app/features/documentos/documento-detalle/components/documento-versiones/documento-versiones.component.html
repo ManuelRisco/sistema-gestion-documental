@@ -1,0 +1,156 @@
+<section class="tf-versiones">
+  <header class="tf-versiones__header">
+    <h2 class="tf-versiones__title">Versiones</h2>
+
+    @if (canUploadNewVersion()) {
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        [disabled]="uploading()"
+        (click)="toggleUploadForm()"
+      >
+        <mat-icon aria-hidden="true">{{ showUploadForm() ? 'close' : 'upload_file' }}</mat-icon>
+        <span>{{ showUploadForm() ? 'Cerrar' : 'Subir versión' }}</span>
+      </button>
+    }
+  </header>
+
+  @if (showUploadForm()) {
+    <form [formGroup]="form" (ngSubmit)="subirVersion()" class="tf-version-upload">
+      <div class="tf-version-upload__file">
+        <input
+          #versionFileInput
+          type="file"
+          class="tf-version-upload__input"
+          [accept]="acceptAttribute"
+          (change)="onFileSelected($event)"
+        />
+
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="uploading()"
+          (click)="versionFileInput.click()"
+        >
+          Seleccionar archivo
+        </button>
+
+        @if (selectedFile(); as file) {
+          <span class="tf-version-upload__filename">
+            {{ file.name }} ({{ file.size | fileSize }})
+          </span>
+        }
+      </div>
+
+      @if (fileError(); as err) {
+        <p class="tf-version-upload__error" role="alert">{{ err }}</p>
+      }
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Comentario de versión</mat-label>
+        <input matInput type="text" formControlName="comentarioVersion" placeholder="Opcional" />
+      </mat-form-field>
+
+      @if (uploading()) {
+        <div class="tf-version-upload__progress">
+          <div class="tf-version-upload__progress-head">
+            <span>Subiendo ({{ uploadProgress() }}%)</span>
+            <button mat-button color="warn" type="button" (click)="cancelarSubida()">
+              Cancelar
+            </button>
+          </div>
+          <mat-progress-bar mode="determinate" [value]="uploadProgress()" />
+        </div>
+      }
+
+      <div class="tf-version-upload__actions">
+        <button mat-stroked-button type="button" [disabled]="uploading()" (click)="toggleUploadForm()">
+          Cancelar
+        </button>
+        <button mat-flat-button color="primary" type="submit" [disabled]="uploading()">
+          Guardar
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <app-loading-state message="Cargando..." />
+  } @else if (versiones().length === 0) {
+    <app-empty-state icon="history" title="Sin versiones registradas" />
+  } @else {
+    <div class="tf-table-scroll">
+      <table mat-table [dataSource]="versiones()" class="tf-versiones-table">
+        <ng-container matColumnDef="version">
+          <th mat-header-cell *matHeaderCellDef>Versión</th>
+          <td mat-cell *matCellDef="let ver">
+            <div class="tf-version-cell">
+              <strong class="tf-mono">v{{ ver.numeroVersion }}</strong>
+              @if (ver.esActual) {
+                <app-status-badge label="Actual" variant="info" />
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="archivo">
+          <th mat-header-cell *matHeaderCellDef>Archivo</th>
+          <td mat-cell *matCellDef="let ver">
+            <div class="tf-archivo-cell">
+              <span>{{ ver.nombreOriginal }}</span>
+              @if (ver.comentarioVersion) {
+                <small>{{ ver.comentarioVersion }}</small>
+              }
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="fecha">
+          <th mat-header-cell *matHeaderCellDef>Fecha</th>
+          <td mat-cell *matCellDef="let ver">{{ ver.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="usuario">
+          <th mat-header-cell *matHeaderCellDef>Usuario</th>
+          <td mat-cell *matCellDef="let ver">{{ ver.subidoPorUsername }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="tamano">
+          <th mat-header-cell *matHeaderCellDef>Tamaño</th>
+          <td mat-cell *matCellDef="let ver">{{ ver.tamanoBytes | fileSize }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="antivirus">
+          <th mat-header-cell *matHeaderCellDef>Antivirus</th>
+          <td mat-cell *matCellDef="let ver">
+            <app-status-badge
+              [label]="ver.estadoAntivirus"
+              [variant]="antivirusVariant(ver.estadoAntivirus)"
+            />
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef>Acciones</th>
+          <td mat-cell *matCellDef="let ver">
+            <div class="tf-row-actions">
+              @if (canPreview(ver)) {
+                <button mat-button color="primary" type="button" (click)="previewVersion.emit(ver)">
+                  Ver
+                </button>
+              }
+              <button mat-button type="button" (click)="ocrVersion.emit(ver)">OCR</button>
+              <button mat-button type="button" (click)="downloadVersion.emit(ver)">
+                Descargar
+              </button>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      </table>
+    </div>
+  }
+</section>

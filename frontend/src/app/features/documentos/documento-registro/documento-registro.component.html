@@ -1,0 +1,353 @@
+<div class="tf-page-container tf-registro-page">
+  <header class="tf-registro-header">
+    <div class="tf-registro-header__left">
+      <a mat-stroked-button routerLink="/documentos" class="tf-back-btn">
+        <mat-icon aria-hidden="true">arrow_back</mat-icon>
+        <span>Volver</span>
+      </a>
+      <h1 class="tf-page-title">Registrar documento</h1>
+    </div>
+  </header>
+
+  @if (submitError(); as err) {
+    <section class="tf-registro-alert" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ err }}</span>
+    </section>
+  }
+
+  <form
+    id="documentoRegistroForm"
+    [formGroup]="form"
+    (ngSubmit)="onSubmit()"
+    class="tf-registro-grid"
+    novalidate
+  >
+    <div class="tf-registro-main">
+      <section class="tf-panel">
+        <div
+          class="tf-dropzone"
+          [class.tf-dropzone--active]="isDragOver()"
+          [class.tf-dropzone--error]="!!fileError()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          <input
+            #fileInput
+            type="file"
+            class="tf-dropzone__input"
+            [accept]="acceptAttribute"
+            (change)="onFileSelected($event)"
+          />
+
+          @if (selectedFile(); as file) {
+            <div class="tf-selected-file">
+              <mat-icon class="tf-selected-file__icon" aria-hidden="true">description</mat-icon>
+              <div class="tf-selected-file__info">
+                <strong>{{ file.name }}</strong>
+                <span>{{ file.size | fileSize }}</span>
+              </div>
+              <button
+                mat-button
+                type="button"
+                color="warn"
+                [disabled]="uploading()"
+                (click)="quitarArchivo()"
+              >
+                Quitar
+              </button>
+            </div>
+          } @else {
+            <mat-icon class="tf-dropzone__icon" aria-hidden="true">upload_file</mat-icon>
+            <p class="tf-dropzone__title">Arrastra el archivo aquí</p>
+            <span class="tf-dropzone__hint">
+              PDF, DOC, DOCX, XLS, XLSX, JPG, PNG o TIFF (máx. 25 MB)
+            </span>
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              [disabled]="uploading()"
+              (click)="fileInput.click()"
+            >
+              Seleccionar archivo
+            </button>
+          }
+        </div>
+
+        @if (fileError(); as fErr) {
+          <p class="tf-field-error" role="alert">{{ fErr }}</p>
+        }
+
+        @if (analyzing()) {
+          <div class="tf-analysis-status tf-analysis-status--loading" role="status">
+            <span>Analizando documento...</span>
+            <mat-progress-bar mode="indeterminate" />
+          </div>
+        } @else if (analysisError(); as aErr) {
+          <div class="tf-analysis-status tf-analysis-status--warn" role="status">
+            <div class="tf-analysis-status__row">
+              <span>{{ aErr }}</span>
+              <button mat-button color="primary" type="button" (click)="reanalizarArchivo()">
+                Reintentar
+              </button>
+            </div>
+          </div>
+        } @else if (analysisResult(); as res) {
+          <div class="tf-analysis-status" role="status">
+            <div class="tf-analysis-status__row">
+              <strong>
+                @if (res.camposNoReconocidos.length === 0) {
+                  Datos reconocidos. Revisar datos.
+                } @else {
+                  No se pudieron reconocer algunos campos. Revisar datos.
+                }
+              </strong>
+              <span class="tf-analysis-method">
+                {{ res.metodoExtraccion === 'TEXTO_NATIVO' ? 'Texto nativo' : 'OCR' }}
+              </span>
+            </div>
+
+            @if (unrecognizedFieldLabels().length > 0) {
+              <p class="tf-analysis-missing">
+                Sin reconocer: {{ unrecognizedFieldLabels().join(', ') }}
+              </p>
+            }
+
+            @if (res.advertencias.length > 0) {
+              <ul class="tf-analysis-warnings">
+                @for (warn of res.advertencias; track $index) {
+                  <li>{{ warn }}</li>
+                }
+              </ul>
+            }
+          </div>
+        }
+
+        @if (uploading()) {
+          <div class="tf-upload-progress">
+            <div class="tf-upload-progress__top">
+              <span>Subiendo ({{ uploadProgress() }}%)</span>
+              <button mat-button color="warn" type="button" (click)="cancelarSubida()">
+                Cancelar
+              </button>
+            </div>
+            <mat-progress-bar mode="determinate" [value]="uploadProgress()" />
+          </div>
+        }
+      </section>
+
+      <section class="tf-panel tf-form-fields">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre del documento</mat-label>
+          <input matInput type="text" formControlName="nombre" />
+          @if (isSuggested('nombre')) {
+            <mat-hint>Sugerido</mat-hint>
+          }
+          @if (form.controls.nombre.touched && form.controls.nombre.hasError('required')) {
+            <mat-error>Obligatorio.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="tf-two-cols">
+          <mat-form-field appearance="outline">
+            <mat-label>Categoría</mat-label>
+            <mat-select formControlName="categoriaId">
+              @for (cat of categorias(); track cat.id) {
+                <mat-option [value]="cat.id">{{ cat.nombre }}</mat-option>
+              }
+            </mat-select>
+            @if (isSuggested('categoriaId')) {
+              <mat-hint>Sugerido</mat-hint>
+            }
+            @if (form.controls.categoriaId.touched && form.controls.categoriaId.hasError('required')) {
+              <mat-error>Obligatorio.</mat-error>
+            }
+          </mat-form-field>
+
+          @if (isAdminTi()) {
+            <mat-form-field appearance="outline">
+              <mat-label>Departamento</mat-label>
+              <mat-select formControlName="departamentoId">
+                @for (dep of departamentos(); track dep.id) {
+                  <mat-option [value]="dep.id">{{ dep.nombre }}</mat-option>
+                }
+              </mat-select>
+              @if (
+                form.controls.departamentoId.touched &&
+                form.controls.departamentoId.hasError('required')
+              ) {
+                <mat-error>Obligatorio.</mat-error>
+              }
+            </mat-form-field>
+          } @else {
+            <mat-form-field appearance="outline">
+              <mat-label>Departamento</mat-label>
+              <input matInput type="text" [value]="userDepartment()?.nombre ?? ''" disabled />
+            </mat-form-field>
+          }
+        </div>
+
+        <div class="tf-two-cols">
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha del documento</mat-label>
+            <input matInput type="date" formControlName="fechaDocumento" />
+            @if (isSuggested('fechaDocumento')) {
+              <mat-hint>Sugerido</mat-hint>
+            }
+            @if (
+              form.controls.fechaDocumento.touched &&
+              form.controls.fechaDocumento.hasError('required')
+            ) {
+              <mat-error>Obligatorio.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Confidencialidad</mat-label>
+            <mat-select formControlName="nivelConfidencialidad">
+              <mat-option value="PUBLICO_INTERNO">Público interno</mat-option>
+              <mat-option value="DEPARTAMENTAL">Departamental</mat-option>
+              <mat-option value="CONFIDENCIAL">Confidencial</mat-option>
+              <mat-option value="RESTRINGIDO">Restringido</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </section>
+    </div>
+
+    <aside class="tf-registro-side">
+      <section class="tf-panel tf-form-fields">
+        <h2 class="tf-side-title">Datos del documento</h2>
+
+        @if (showNumberField()) {
+          <mat-form-field appearance="outline">
+            <mat-label>Número de documento</mat-label>
+            <input matInput type="text" formControlName="numeroDocumento" placeholder="Opcional" />
+            @if (isSuggested('numeroDocumento')) {
+              <mat-hint>Sugerido</mat-hint>
+            }
+          </mat-form-field>
+        }
+
+        @if (showCommercialFields()) {
+          <mat-form-field appearance="outline">
+            <mat-label>Proveedor o emisor</mat-label>
+            <input matInput type="text" formControlName="proveedor" placeholder="Opcional" />
+            @if (isSuggested('proveedor')) {
+              <mat-hint>Sugerido</mat-hint>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>RUC</mat-label>
+            <input matInput type="text" formControlName="rucEmisor" placeholder="8 a 20 dígitos" />
+            @if (isSuggested('rucEmisor')) {
+              <mat-hint>Sugerido</mat-hint>
+            }
+            @if (form.controls.rucEmisor.hasError('pattern')) {
+              <mat-error>Solo dígitos (8 a 20).</mat-error>
+            }
+          </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline">
+          <mat-label>Etiquetas</mat-label>
+          <mat-select formControlName="etiquetaIds" multiple>
+            @for (tag of etiquetas(); track tag.id) {
+              <mat-option [value]="tag.id">{{ tag.nombre }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Descripción</mat-label>
+          <textarea matInput rows="3" formControlName="descripcion" placeholder="Opcional"></textarea>
+        </mat-form-field>
+      </section>
+
+      <mat-expansion-panel
+        class="tf-extra-panel"
+        [expanded]="extraPanelExpanded()"
+        (expandedChange)="extraPanelExpanded.set($event)"
+      >
+        <mat-expansion-panel-header>
+          <mat-panel-title>Opciones adicionales</mat-panel-title>
+        </mat-expansion-panel-header>
+
+        <div class="tf-form-fields">
+          <mat-form-field appearance="outline">
+            <mat-label>Origen</mat-label>
+            <mat-select formControlName="origenRegistro">
+              <mat-option value="NUEVO_DOCUMENTO">Documento nuevo</mat-option>
+              <mat-option value="DIGITALIZACION_HISTORICA">Digitalización histórica</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-checkbox formControlName="conservarOriginalFisico">
+            Conservar original físico
+          </mat-checkbox>
+
+          @if (showUbicacionFisica()) {
+            <mat-form-field appearance="outline">
+              <mat-label>Ubicación física</mat-label>
+              <input matInput type="text" formControlName="ubicacionFisica" />
+            </mat-form-field>
+          }
+
+          <div class="tf-metadatos-box">
+            <div class="tf-metadatos-box__head">
+              <span>Metadatos adicionales</span>
+              <button mat-button type="button" color="primary" (click)="agregarMetadato()">
+                Agregar
+              </button>
+            </div>
+
+            <div formArrayName="metadatosPares" class="tf-metadatos-list">
+              @for (group of metadatosArray.controls; track $index; let idx = $index) {
+                <div [formGroupName]="idx" class="tf-metadato-row">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Campo</mat-label>
+                    <input matInput type="text" formControlName="clave" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Valor</mat-label>
+                    <input matInput type="text" formControlName="valor" />
+                  </mat-form-field>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="Quitar metadato"
+                    (click)="eliminarMetadato(idx)"
+                  >
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </mat-expansion-panel>
+    </aside>
+  </form>
+
+  @if (canManagePermissions()) {
+    <section class="tf-registro-permisos">
+      <app-documento-permisos (permisosDraftChange)="onPermisosDraftChange($event)" />
+    </section>
+  }
+
+  <div class="tf-form-actions tf-registro-footer">
+    <a mat-stroked-button routerLink="/documentos">Cancelar</a>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      form="documentoRegistroForm"
+      [disabled]="uploading()"
+    >
+      Guardar
+    </button>
+  </div>
+</div>

@@ -1,0 +1,198 @@
+<section class="tf-ocr-tab">
+  <header class="tf-ocr-tab__toolbar">
+    <div class="tf-ocr-tab__controls">
+      @if (versiones().length > 1) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-ocr-tab__version-select">
+          <mat-label>Versión</mat-label>
+          <mat-select
+            [value]="activeVersionId()"
+            [disabled]="editing() || loading()"
+            (selectionChange)="seleccionarVersion($event.value)"
+          >
+            @for (ver of versiones(); track ver.id) {
+              <mat-option [value]="ver.id">
+                v{{ ver.numeroVersion }}{{ ver.esActual ? ' (Actual)' : '' }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else if (versionProcesadaNumero(); as verNum) {
+        <span class="tf-ocr-tab__version-pill tf-mono">v{{ verNum }}</span>
+      }
+
+      @if (ocr(); as data) {
+        <app-status-badge [label]="data.estado" [variant]="estadoVariant(data.estado)" />
+      }
+    </div>
+
+    <div class="tf-ocr-tab__actions">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="loading()"
+        (click)="refrescar()"
+      >
+        Actualizar
+      </button>
+
+      @if (canEdit() && ocr() && !editing() && !isProcessingActive()) {
+        <button mat-stroked-button color="primary" type="button" (click)="iniciarCorreccion()">
+          <mat-icon aria-hidden="true">edit_note</mat-icon>
+          <span>Corregir texto</span>
+        </button>
+      }
+
+      @if (canEdit() && activeVersionId()) {
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          [disabled]="reprocessing() || isProcessingActive() || loading()"
+          (click)="reprocesar()"
+        >
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          <span>Reprocesar</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (isProcessingActive()) {
+    <div class="tf-ocr-progress" role="status">
+      <div class="tf-ocr-progress__head">
+        <span>Procesamiento OCR en curso ({{ ocr()?.estado }})</span>
+        @if (pollingLimitReached()) {
+          <button mat-button color="primary" type="button" (click)="refrescar()">
+            Consultar estado
+          </button>
+        }
+      </div>
+      <mat-progress-bar mode="indeterminate" />
+    </div>
+  }
+
+  @if (loading()) {
+    <app-loading-state message="Consultando resultado OCR..." />
+  } @else if (errorMessage(); as err) {
+    <app-empty-state
+      icon="error_outline"
+      [title]="err"
+      actionLabel="Reintentar"
+      (actionClicked)="refrescar()"
+    />
+  } @else if (notFound()) {
+    <app-empty-state
+      icon="document_scanner"
+      title="Sin resultado OCR"
+      [actionLabel]="canEdit() && activeVersionId() ? 'Reprocesar' : null"
+      (actionClicked)="reprocesar()"
+    />
+  } @else if (ocr(); as data) {
+    <dl class="tf-ocr-meta">
+      <div class="tf-ocr-meta__item">
+        <dt>Estado OCR</dt>
+        <dd>{{ data.estado }}</dd>
+      </div>
+      <div class="tf-ocr-meta__item">
+        <dt>Versión procesada</dt>
+        <dd class="tf-mono">
+          @if (versionProcesadaNumero(); as verNum) {
+            v{{ verNum }}
+          } @else {
+            #{{ data.versionId }}
+          }
+        </dd>
+      </div>
+      <div class="tf-ocr-meta__item">
+        <dt>Método de extracción</dt>
+        <dd>{{ metodoLabel(data.metodoExtraccion) }}</dd>
+      </div>
+      @if (data.completadoEn || data.iniciadoEn) {
+        <div class="tf-ocr-meta__item">
+          <dt>Fecha de procesamiento</dt>
+          <dd>{{ (data.completadoEn ?? data.iniciadoEn) | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+      }
+      @if (data.paginasProcesadas !== null && data.paginasProcesadas > 0) {
+        <div class="tf-ocr-meta__item">
+          <dt>Páginas</dt>
+          <dd>{{ data.paginasProcesadas }}</dd>
+        </div>
+      }
+      @if (data.confianzaPromedio !== null) {
+        <div class="tf-ocr-meta__item">
+          <dt>Confianza</dt>
+          <dd>{{ data.confianzaPromedio | number: '1.0-1' }}%</dd>
+        </div>
+      }
+      @if (data.revisadoManualmente) {
+        <div class="tf-ocr-meta__item">
+          <dt>Corrección manual</dt>
+          <dd>
+            {{ data.revisadoPorUsername || 'Usuario' }}
+            @if (data.revisadoEn) {
+              ({{ data.revisadoEn | date: 'dd/MM/yyyy HH:mm' }})
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+
+    @if (data.mensajeError) {
+      <div class="tf-ocr-error-banner" role="alert">
+        {{ data.mensajeError }}
+      </div>
+    }
+
+    @if (editing()) {
+      <form [formGroup]="editForm" (ngSubmit)="guardarCorreccion()" class="tf-ocr-compare" novalidate>
+        <div class="tf-ocr-text-box">
+          <h3 class="tf-ocr-text-box__title">Texto original extraído</h3>
+          <pre class="tf-ocr-text-box__content">{{ data.textoExtraido || 'Sin texto extraído.' }}</pre>
+        </div>
+
+        <div class="tf-ocr-text-box">
+          <h3 class="tf-ocr-text-box__title">Texto corregido</h3>
+          <mat-form-field appearance="outline" class="tf-ocr-edit-field">
+            <mat-label>Texto corregido</mat-label>
+            <textarea matInput rows="10" formControlName="textoCorregido"></textarea>
+            @if (editForm.controls.textoCorregido.touched && editForm.controls.textoCorregido.hasError('required')) {
+              <mat-error>Obligatorio.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="tf-ocr-edit-actions">
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="savingCorrection()"
+              (click)="cancelarCorreccion()"
+            >
+              Cancelar
+            </button>
+            <button mat-flat-button color="primary" type="submit" [disabled]="savingCorrection()">
+              Guardar
+            </button>
+          </div>
+        </div>
+      </form>
+    } @else if (data.revisadoManualmente && data.textoCorregido !== null) {
+      <div class="tf-ocr-compare">
+        <div class="tf-ocr-text-box">
+          <h3 class="tf-ocr-text-box__title">Texto corregido</h3>
+          <pre class="tf-ocr-text-box__content">{{ data.textoCorregido }}</pre>
+        </div>
+
+        <div class="tf-ocr-text-box tf-ocr-text-box--muted">
+          <h3 class="tf-ocr-text-box__title">Texto original extraído</h3>
+          <pre class="tf-ocr-text-box__content">{{ data.textoExtraido || 'Sin texto extraído.' }}</pre>
+        </div>
+      </div>
+    } @else {
+      <div class="tf-ocr-text-box">
+        <h3 class="tf-ocr-text-box__title">Texto reconocido</h3>
+        <pre class="tf-ocr-text-box__content">{{ data.textoExtraido || 'Sin texto reconocido.' }}</pre>
+      </div>
+    }
+  }
+</section>

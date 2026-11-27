@@ -1,0 +1,140 @@
+<div class="tf-page-container tf-admin-page">
+  <header class="tf-admin-header">
+    <h1 class="tf-page-title">Usuarios</h1>
+    <button mat-flat-button color="primary" type="button" (click)="abrirCrear()" class="tf-btn-icon">
+      <mat-icon aria-hidden="true">person_add</mat-icon>
+      <span>Nuevo usuario</span>
+    </button>
+  </header>
+
+  <form [formGroup]="filterForm" class="tf-filters-bar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-search">
+      <mat-label>Buscar</mat-label>
+      <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+      <input
+        matInput
+        type="text"
+        formControlName="termino"
+        placeholder="Nombre, usuario o correo"
+        (input)="onSearchInput()"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-select">
+      <mat-label>Departamento</mat-label>
+      <mat-select formControlName="departamentoId" (selectionChange)="onDepartamentoChange()">
+        <mat-option [value]="null">Todos</mat-option>
+        @for (dep of departamentos(); track dep.id) {
+          <mat-option [value]="dep.id">{{ dep.nombre }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (searchTerm() || filterForm.controls.departamentoId.value !== null) {
+      <button mat-stroked-button type="button" (click)="limpiarFiltros()">Limpiar</button>
+    }
+  </form>
+
+  @if (errorMessage(); as err) {
+    <section class="tf-admin-error" role="alert">
+      <span>{{ err }}</span>
+      <button mat-flat-button color="primary" type="button" (click)="cargarUsuarios()">
+        Reintentar
+      </button>
+    </section>
+  }
+
+  @if (loading() && usuarios().length === 0) {
+    <app-loading-state message="Cargando..." />
+  } @else if (!loading() && !errorMessage() && filteredUsuarios().length === 0) {
+    <app-empty-state
+      icon="group"
+      title="Sin usuarios"
+      [actionLabel]="searchTerm() || filterForm.controls.departamentoId.value !== null ? 'Limpiar' : null"
+      (actionClicked)="limpiarFiltros()"
+    />
+  } @else if (filteredUsuarios().length > 0) {
+    <section class="tf-table-card">
+      <div class="tf-table-scroll">
+        <table
+          mat-table
+          [dataSource]="filteredUsuarios()"
+          matSort
+          (matSortChange)="onSortChange($event)"
+          class="tf-admin-table"
+        >
+          <ng-container matColumnDef="nombre">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Nombre</th>
+            <td mat-cell *matCellDef="let user">
+              <div class="tf-user-cell">
+                <strong>{{ user.nombres }} {{ user.apellidos }}</strong>
+                <small>{{ user.email }}</small>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="username">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Usuario</th>
+            <td mat-cell *matCellDef="let user" class="tf-mono tf-nowrap">{{ user.username }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="departamento">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Departamento</th>
+            <td mat-cell *matCellDef="let user">{{ user.departamentoNombre }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="roles">
+            <th mat-header-cell *matHeaderCellDef>Roles</th>
+            <td mat-cell *matCellDef="let user">{{ formatRoles(user.roles) }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="estado">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+            <td mat-cell *matCellDef="let user">
+              <app-status-badge
+                [label]="user.activo ? 'Activo' : 'Inactivo'"
+                [variant]="user.activo ? 'success' : 'neutral'"
+              />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="acciones">
+            <th mat-header-cell *matHeaderCellDef>Acciones</th>
+            <td mat-cell *matCellDef="let user" class="tf-nowrap">
+              <div class="tf-row-actions">
+                <button mat-button type="button" (click)="abrirDetalle(user)">Ver</button>
+                <button mat-button color="primary" type="button" (click)="abrirEditar(user)">
+                  Editar
+                </button>
+                @if (user.id !== currentUserId() || !user.activo) {
+                  <button
+                    mat-button
+                    [color]="user.activo ? 'warn' : 'primary'"
+                    type="button"
+                    [disabled]="togglingId() === user.id || user.id === currentUserId()"
+                    (click)="toggleEstado(user)"
+                  >
+                    {{ user.activo ? 'Desactivar' : 'Activar' }}
+                  </button>
+                }
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        showFirstLastButtons
+        aria-label="Paginación de usuarios"
+        (page)="onPageChange($event)"
+      />
+    </section>
+  }
+</div>

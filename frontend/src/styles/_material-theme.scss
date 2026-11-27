@@ -1,0 +1,91 @@
+@use '@angular/material' as mat;
+
+// Tema Angular Material 3 adaptado a la identidad corporativa de Tecnofilm S.A.C.
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+        theme-type: light,
+      ),
+      typography: (
+        plain-family: "'Inter', 'Segoe UI', Roboto, sans-serif",
+        brand-family: "'Inter', 'Segoe UI', Roboto, sans-serif",
+        bold-weight: 700,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
+      density: 0,
+    )
+  );
+
+  @include mat.theme-overrides(
+    (
+      primary: #1b4d7e,
+      on-primary: #ffffff,
+      primary-container: #e0eef9,
+      on-primary-container: #0f2a4a,
+      secondary: #0f2a4a,
+      on-secondary: #ffffff,
+      tertiary: #0ea5e9,
+      on-tertiary: #ffffff,
+      surface: #ffffff,
+      surface-container-lowest: #ffffff,
+      surface-container-low: #f8fafc,
+      surface-container: #f4f6f9,
+      surface-container-high: #e2e8f0,
+      outline: #cbd5e1,
+      outline-variant: #e2e8f0,
+      error: #b91c1c,
+      on-error: #ffffff,
+    )
+  );
+}
+
+// Ajustes limpios para componentes Material
+.mat-mdc-card {
+  border-radius: var(--tf-radius-md);
+  border: 1px solid var(--tf-border);
+  box-shadow: var(--tf-shadow-sm);
+  background-color: var(--tf-surface);
+}
+
+.mat-mdc-table {
+  width: 100%;
+  background: transparent;
+}
+
+.mat-mdc-header-row {
+  background-color: var(--tf-surface-subtle);
+}
+
+.mat-mdc-header-cell {
+  color: var(--tf-text-secondary);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.mat-mdc-snack-bar-container {
+  &.tf-snack-success {
+    --mdc-snackbar-container-color: #15803d;
+    --mdc-snackbar-supporting-text-color: #ffffff;
+    --mat-snack-bar-button-color: #dcfce7;
+  }
+
+  &.tf-snack-warning {
+    --mdc-snackbar-container-color: #b45309;
+    --mdc-snackbar-supporting-text-color: #ffffff;
+    --mat-snack-bar-button-color: #fef3c7;
+  }
+
+  &.tf-snack-error {
+    --mdc-snackbar-container-color: #b91c1c;
+    --mdc-snackbar-supporting-text-color: #ffffff;
+    --mat-snack-bar-button-color: #fee2e2;
+  }
+}

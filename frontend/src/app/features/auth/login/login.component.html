@@ -1,0 +1,106 @@
+<div class="tf-login-page">
+  <section class="tf-login-card-wrap">
+    <aside class="tf-login-aside">
+      <div class="tf-login-aside__logo" aria-hidden="true">TF</div>
+      <h1 class="tf-login-aside__company">{{ companyName }}</h1>
+      <p class="tf-login-aside__product">{{ appName }}</p>
+    </aside>
+
+    <mat-card class="tf-login-card">
+      <mat-card-header class="tf-login-card__header">
+        <mat-card-title>Iniciar sesión</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        @if (connectionError(); as connErr) {
+          <div class="tf-login-alert tf-login-alert--warning" role="alert">
+            <mat-icon aria-hidden="true">cloud_off</mat-icon>
+            <div class="tf-login-alert__body">
+              <span>{{ connErr }}</span>
+              <button
+                mat-button
+                type="button"
+                color="primary"
+                [disabled]="retryingConnection()"
+                (click)="retryConnection()"
+              >
+                Reintentar conexión
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (errorMessage(); as msg) {
+          <div class="tf-login-alert tf-login-alert--error" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>
+            <span>{{ msg }}</span>
+          </div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="tf-login-form" novalidate>
+          <mat-form-field appearance="outline" class="tf-login-field">
+            <mat-label>Usuario</mat-label>
+            <mat-icon matPrefix aria-hidden="true">person_outline</mat-icon>
+            <input
+              matInput
+              type="text"
+              formControlName="username"
+              autocomplete="username"
+              placeholder="ejemplo: resp.contabilidad"
+            />
+            @if (form.controls.username.touched && form.controls.username.hasError('required')) {
+              <mat-error>El usuario es obligatorio.</mat-error>
+            } @else if (form.controls.username.hasError('maxlength')) {
+              <mat-error>El usuario no debe exceder 60 caracteres.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="tf-login-field">
+            <mat-label>Contraseña</mat-label>
+            <mat-icon matPrefix aria-hidden="true">lock_outline</mat-icon>
+            <input
+              matInput
+              [type]="hidePassword() ? 'password' : 'text'"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="Ingresa tu contraseña"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              [attr.aria-label]="hidePassword() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+              [attr.aria-pressed]="!hidePassword()"
+              (click)="togglePasswordVisibility()"
+            >
+              <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
+            @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+              <mat-error>La contraseña es obligatoria.</mat-error>
+            } @else if (form.controls.password.hasError('maxlength')) {
+              <mat-error>La contraseña excede el máximo permitido.</mat-error>
+            }
+          </mat-form-field>
+
+          <button
+            mat-flat-button
+            color="primary"
+            type="submit"
+            class="tf-login-submit"
+            [disabled]="submitting()"
+          >
+            @if (submitting()) {
+              <mat-spinner diameter="20" class="tf-login-spinner" />
+              <span>Verificando credenciales...</span>
+            } @else {
+              <ng-container>
+                <mat-icon aria-hidden="true">login</mat-icon>
+                <span>Ingresar al sistema</span>
+              </ng-container>
+            }
+          </button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  </section>
+</div>

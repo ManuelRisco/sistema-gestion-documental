@@ -1,0 +1,119 @@
+<h2 mat-dialog-title>{{ isCreate ? 'Nuevo usuario' : 'Editar usuario' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+  <mat-dialog-content class="tf-dialog-form">
+    @if (errorMessage(); as err) {
+      <p class="tf-dialog-error" role="alert">{{ err }}</p>
+    }
+
+    <div class="tf-two-cols">
+      <mat-form-field appearance="outline">
+        <mat-label>Nombres</mat-label>
+        <input matInput type="text" formControlName="nombres" />
+        @if (form.controls.nombres.touched && form.controls.nombres.hasError('required')) {
+          <mat-error>Obligatorio.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Apellidos</mat-label>
+        <input matInput type="text" formControlName="apellidos" />
+        @if (form.controls.apellidos.touched && form.controls.apellidos.hasError('required')) {
+          <mat-error>Obligatorio.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="tf-two-cols">
+      @if (isCreate) {
+        <mat-form-field appearance="outline">
+          <mat-label>Usuario</mat-label>
+          <input matInput type="text" formControlName="username" autocomplete="off" />
+          @if (form.controls.username.touched && form.controls.username.invalid) {
+            <mat-error>3 a 60 caracteres válidos.</mat-error>
+          }
+        </mat-form-field>
+      } @else {
+        <mat-form-field appearance="outline">
+          <mat-label>Usuario</mat-label>
+          <input matInput type="text" [value]="data.usuario?.username ?? ''" disabled />
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>Correo</mat-label>
+        <input matInput type="email" formControlName="email" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <mat-error>Correo inválido.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    @if (isCreate) {
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña inicial</mat-label>
+        <input
+          matInput
+          [type]="hidePassword() ? 'password' : 'text'"
+          formControlName="password"
+          autocomplete="new-password"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          [attr.aria-label]="hidePassword() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+          (click)="hidePassword.update((v) => !v)"
+        >
+          <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+        <mat-hint>Mín. 8 caracteres, mayúscula, minúscula, número y símbolo</mat-hint>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <mat-error>No cumple la política de seguridad.</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <div class="tf-two-cols">
+      <mat-form-field appearance="outline">
+        <mat-label>Departamento</mat-label>
+        <mat-select formControlName="departamentoId">
+          @for (dep of departamentosDisponibles(); track dep.id) {
+            <mat-option [value]="dep.id">{{ dep.nombre }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.departamentoId.touched && form.controls.departamentoId.hasError('required')) {
+          <mat-error>Obligatorio.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Roles</mat-label>
+        <mat-select formControlName="roles" multiple>
+          @for (rol of roleOptions; track rol.value) {
+            <mat-option [value]="rol.value">{{ rol.label }}</mat-option>
+          }
+        </mat-select>
+        @if (data.isSelf) {
+          <mat-hint>No puedes modificar tus propios roles</mat-hint>
+        }
+        @if (form.controls.roles.touched && form.controls.roles.hasError('required')) {
+          <mat-error>Selecciona al menos un rol.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <mat-checkbox formControlName="puedeSubirDocumentos">
+      Permitir subir documentos
+    </mat-checkbox>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-stroked-button type="button" [disabled]="saving()" (click)="cancelar()">
+      Cancelar
+    </button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+      Guardar
+    </button>
+  </mat-dialog-actions>
+</form>

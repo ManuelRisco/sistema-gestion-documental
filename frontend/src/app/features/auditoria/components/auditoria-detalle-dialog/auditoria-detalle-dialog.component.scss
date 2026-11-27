@@ -1,0 +1,45 @@
+.tf-audit-detail-body {
+  min-width: 340px;
+}
+
+.tf-detail-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--tf-border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &--stack {
+      align-items: flex-start;
+    }
+
+    dt {
+      font-size: 0.84rem;
+      color: var(--tf-text-secondary);
+      flex-shrink: 0;
+    }
+
+    dd {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--tf-text-primary);
+      text-align: right;
+    }
+  }
+}
+
+.tf-wrap-text {
+  overflow-wrap: anywhere;
+  max-width: 340px;
+}

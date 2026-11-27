@@ -1,0 +1,55 @@
+<aside class="tf-sidebar" [class.tf-sidebar--compact]="isCompact()">
+
+  <nav class="tf-sidebar__nav" aria-label="Navegación principal">
+    @for (group of groups(); track group.section) {
+      <div class="tf-sidebar__group">
+        @if (!isCompact()) {
+          <div class="tf-sidebar__section-title">{{ group.label }}</div>
+        } @else {
+          <div class="tf-sidebar__section-divider" aria-hidden="true"></div>
+        }
+
+        <ul class="tf-sidebar__list">
+          @for (item of group.items; track item.id) {
+            <li>
+              <a
+                class="tf-nav-link"
+                [routerLink]="item.route"
+                routerLinkActive="tf-nav-link--active"
+                [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                ariaCurrentWhenActive="page"
+                [matTooltip]="isCompact() ? item.label : ''"
+                matTooltipPosition="right"
+                (click)="onItemClick()"
+              >
+                <mat-icon class="tf-nav-link__icon" aria-hidden="true">{{ item.icon }}</mat-icon>
+                @if (!isCompact()) {
+                  <span class="tf-nav-link__label">{{ item.label }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </nav>
+
+  @if (!isMobile()) {
+    <div class="tf-sidebar__footer">
+      <button
+        type="button"
+        class="tf-sidebar__collapse-btn"
+        [attr.aria-label]="isCompact() ? 'Expandir barra lateral' : 'Contraer barra lateral'"
+        [attr.aria-expanded]="!isCompact()"
+        (click)="toggleCollapse.emit()"
+      >
+        <mat-icon aria-hidden="true">
+          {{ isCompact() ? 'chevron_right' : 'chevron_left' }}
+        </mat-icon>
+        @if (!isCompact()) {
+          <span>Contraer menú</span>
+        }
+      </button>
+    </div>
+  }
+</aside>

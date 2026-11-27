@@ -1,0 +1,323 @@
+<div class="tf-page-container tf-detalle-page">
+  @if (loading()) {
+    <app-loading-state message="Cargando..." />
+  } @else if (errorMessage(); as err) {
+    <section class="tf-detalle-error">
+      <a mat-stroked-button routerLink="/documentos" class="tf-back-btn">
+        <mat-icon aria-hidden="true">arrow_back</mat-icon>
+        <span>Volver</span>
+      </a>
+      <app-empty-state icon="lock" [title]="err" actionLabel="Reintentar" (actionClicked)="recargar()" />
+    </section>
+  } @else if (documento(); as doc) {
+    <header class="tf-detalle-header">
+      <div class="tf-detalle-header__info">
+        <div class="tf-detalle-header__top">
+          <a mat-stroked-button routerLink="/documentos" class="tf-back-btn">
+            <mat-icon aria-hidden="true">arrow_back</mat-icon>
+            <span>Volver</span>
+          </a>
+          <span class="tf-mono tf-detalle-code">{{ doc.codigo }}</span>
+          <app-status-badge
+            [label]="doc.estado"
+            [variant]="doc.estado === 'ACTIVO' ? 'success' : 'neutral'"
+          />
+          <app-status-badge
+            [label]="doc.nivelConfidencialidad"
+            [variant]="confidencialidadVariant(doc.nivelConfidencialidad)"
+          />
+        </div>
+        <h1 class="tf-page-title">{{ doc.nombre }}</h1>
+      </div>
+
+      <div class="tf-detalle-header__actions">
+        @if (selectedVersion() || versiones().length > 0) {
+          <button mat-stroked-button type="button" (click)="descargar()">
+            <mat-icon aria-hidden="true">download</mat-icon>
+            <span>Descargar</span>
+          </button>
+        }
+
+        @if (canEdit() && !editMode()) {
+          <button mat-flat-button color="primary" type="button" (click)="activarEdicion()">
+            <mat-icon aria-hidden="true">edit</mat-icon>
+            <span>Editar</span>
+          </button>
+        }
+
+        @if (canArchive()) {
+          <button mat-stroked-button type="button" (click)="toggleArchivado()">
+            <mat-icon aria-hidden="true">
+              {{ doc.estado === 'ARCHIVADO' ? 'unarchive' : 'archive' }}
+            </mat-icon>
+            <span>{{ doc.estado === 'ARCHIVADO' ? 'Desarchivar' : 'Archivar' }}</span>
+          </button>
+        }
+      </div>
+    </header>
+
+    <mat-tab-group
+      animationDuration="0ms"
+      [selectedIndex]="selectedTabIndex()"
+      (selectedIndexChange)="selectedTabIndex.set($event)"
+      class="tf-detalle-tabs"
+    >
+      <mat-tab label="Detalle">
+        <div class="tf-detalle-grid">
+          <section class="tf-panel">
+            @if (editMode()) {
+              <h2 class="tf-panel__title">Editar metadatos</h2>
+
+              <form [formGroup]="editForm" (ngSubmit)="guardarEdicion()" class="tf-edit-form" novalidate>
+                <mat-form-field appearance="outline">
+                  <mat-label>Nombre</mat-label>
+                  <input matInput type="text" formControlName="nombre" />
+                  @if (editForm.controls.nombre.touched && editForm.controls.nombre.hasError('required')) {
+                    <mat-error>Obligatorio.</mat-error>
+                  }
+                </mat-form-field>
+
+                <div class="tf-two-cols">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Categoría</mat-label>
+                    <mat-select formControlName="categoriaId">
+                      @for (cat of categorias(); track cat.id) {
+                        <mat-option [value]="cat.id">{{ cat.nombre }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Fecha del documento</mat-label>
+                    <input matInput type="date" formControlName="fechaDocumento" />
+                  </mat-form-field>
+                </div>
+
+                <div class="tf-two-cols">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Confidencialidad</mat-label>
+                    <mat-select formControlName="nivelConfidencialidad">
+                      <mat-option value="PUBLICO_INTERNO">Público interno</mat-option>
+                      <mat-option value="DEPARTAMENTAL">Departamental</mat-option>
+                      <mat-option value="CONFIDENCIAL">Confidencial</mat-option>
+                      <mat-option value="RESTRINGIDO">Restringido</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Número de documento</mat-label>
+                    <input matInput type="text" formControlName="numeroDocumento" />
+                  </mat-form-field>
+                </div>
+
+                <div class="tf-two-cols">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Proveedor</mat-label>
+                    <input matInput type="text" formControlName="proveedor" />
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>RUC</mat-label>
+                    <input matInput type="text" formControlName="rucEmisor" />
+                    @if (editForm.controls.rucEmisor.hasError('pattern')) {
+                      <mat-error>Solo dígitos (8 a 20).</mat-error>
+                    }
+                  </mat-form-field>
+                </div>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Etiquetas</mat-label>
+                  <mat-select formControlName="etiquetaIds" multiple>
+                    @for (tag of etiquetas(); track tag.id) {
+                      <mat-option [value]="tag.id">{{ tag.nombre }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                  <mat-label>Descripción</mat-label>
+                  <textarea matInput rows="3" formControlName="descripcion"></textarea>
+                </mat-form-field>
+
+                <mat-checkbox formControlName="conservarOriginalFisico">
+                  Conservar original físico
+                </mat-checkbox>
+
+                @if (editForm.controls.conservarOriginalFisico.value) {
+                  <mat-form-field appearance="outline">
+                    <mat-label>Ubicación física</mat-label>
+                    <input matInput type="text" formControlName="ubicacionFisica" />
+                  </mat-form-field>
+                }
+
+                <div class="tf-metadatos-box">
+                  <div class="tf-metadatos-box__head">
+                    <span>Metadatos adicionales</span>
+                    <button mat-button type="button" color="primary" (click)="agregarMetadato()">
+                      Agregar
+                    </button>
+                  </div>
+
+                  <div formArrayName="metadatosPares" class="tf-metadatos-list">
+                    @for (group of metadatosArray.controls; track $index; let idx = $index) {
+                      <div [formGroupName]="idx" class="tf-metadato-row">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                          <mat-label>Campo</mat-label>
+                          <input matInput type="text" formControlName="clave" />
+                        </mat-form-field>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                          <mat-label>Valor</mat-label>
+                          <input matInput type="text" formControlName="valor" />
+                        </mat-form-field>
+                        <button
+                          mat-icon-button
+                          type="button"
+                          aria-label="Quitar metadato"
+                          (click)="eliminarMetadato(idx)"
+                        >
+                          <mat-icon>delete_outline</mat-icon>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <div class="tf-edit-actions">
+                  <button mat-stroked-button type="button" (click)="cancelarEdicion()">Cancelar</button>
+                  <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+                    Guardar
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <h2 class="tf-panel__title">Información documental</h2>
+
+              <dl class="tf-meta-list">
+                <div class="tf-meta-list__row">
+                  <dt>Categoría</dt>
+                  <dd>{{ doc.categoriaNombre }}</dd>
+                </div>
+                <div class="tf-meta-list__row">
+                  <dt>Departamento</dt>
+                  <dd>{{ doc.departamentoNombre }}</dd>
+                </div>
+                <div class="tf-meta-list__row">
+                  <dt>Fecha</dt>
+                  <dd>{{ doc.fechaDocumento | date: 'dd/MM/yyyy' }}</dd>
+                </div>
+                <div class="tf-meta-list__row">
+                  <dt>Versión actual</dt>
+                  <dd class="tf-mono">v{{ doc.versionActual }}</dd>
+                </div>
+
+                @if (doc.numeroDocumento) {
+                  <div class="tf-meta-list__row">
+                    <dt>Número</dt>
+                    <dd>{{ doc.numeroDocumento }}</dd>
+                  </div>
+                }
+                @if (doc.proveedor) {
+                  <div class="tf-meta-list__row">
+                    <dt>Proveedor</dt>
+                    <dd>{{ doc.proveedor }}</dd>
+                  </div>
+                }
+                @if (doc.rucEmisor) {
+                  <div class="tf-meta-list__row">
+                    <dt>RUC</dt>
+                    <dd class="tf-mono">{{ doc.rucEmisor }}</dd>
+                  </div>
+                }
+                @if (doc.descripcion) {
+                  <div class="tf-meta-list__row">
+                    <dt>Descripción</dt>
+                    <dd>{{ doc.descripcion }}</dd>
+                  </div>
+                }
+                @if (doc.ubicacionFisica) {
+                  <div class="tf-meta-list__row">
+                    <dt>Ubicación física</dt>
+                    <dd>{{ doc.ubicacionFisica }}</dd>
+                  </div>
+                }
+                @if (doc.etiquetas.length > 0) {
+                  <div class="tf-meta-list__row">
+                    <dt>Etiquetas</dt>
+                    <dd class="tf-tags-wrap">
+                      @for (tag of doc.etiquetas; track tag.id) {
+                        <span class="tf-tag-chip">{{ tag.nombre }}</span>
+                      }
+                    </dd>
+                  </div>
+                }
+                @for (meta of metadatosDisplay(); track meta.clave) {
+                  <div class="tf-meta-list__row">
+                    <dt>{{ meta.clave }}</dt>
+                    <dd>{{ meta.valor }}</dd>
+                  </div>
+                }
+
+                <div class="tf-meta-list__row">
+                  <dt>Registrado por</dt>
+                  <dd>{{ doc.registradoPorNombreCompleto || doc.registradoPorUsername }}</dd>
+                </div>
+                <div class="tf-meta-list__row">
+                  <dt>Fecha de registro</dt>
+                  <dd>{{ doc.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</dd>
+                </div>
+              </dl>
+            }
+          </section>
+
+          <app-documento-visor
+            [documentoId]="doc.id"
+            [version]="selectedVersion()"
+            (downloadRequested)="descargar($event)"
+          />
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Versiones">
+        <div class="tf-tab-body">
+          <app-documento-versiones
+            [documentoId]="doc.id"
+            [versiones]="versiones()"
+            [canUploadNewVersion]="canUploadNewVersion()"
+            [loading]="loadingVersions()"
+            (previewVersion)="onPreviewVersion($event)"
+            (ocrVersion)="onOpenOcrVersion($event)"
+            (downloadVersion)="descargar($event)"
+            (versionUploaded)="onVersionUploaded()"
+          />
+        </div>
+      </mat-tab>
+
+      <mat-tab label="OCR">
+        <ng-template matTabContent>
+          <div class="tf-tab-body">
+            <app-documento-ocr
+              [documentoId]="doc.id"
+              [versiones]="versiones()"
+              [selectedVersionId]="selectedVersion()?.id ?? null"
+              [canEdit]="canEdit()"
+            />
+          </div>
+        </ng-template>
+      </mat-tab>
+
+      @if (canManagePermissions()) {
+        <mat-tab label="Permisos">
+          <ng-template matTabContent>
+            <div class="tf-tab-body">
+              <app-documento-permisos
+                [documentoId]="doc.id"
+                [registradoPorId]="doc.registradoPorId"
+                [nivelConfidencialidad]="doc.nivelConfidencialidad"
+              />
+            </div>
+          </ng-template>
+        </mat-tab>
+      }
+    </mat-tab-group>
+  }
+</div>

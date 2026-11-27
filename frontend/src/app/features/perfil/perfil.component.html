@@ -1,0 +1,238 @@
+<div class="tf-page-container tf-perfil-page">
+  <header class="tf-perfil-header">
+    <h1 class="tf-page-title">Perfil</h1>
+  </header>
+
+  @if (loading() && !user()) {
+    <app-loading-state message="Cargando..." />
+  } @else if (loadError() && !user()) {
+    <app-empty-state
+      icon="error_outline"
+      [title]="loadError()!"
+      actionLabel="Reintentar"
+      (actionClicked)="cargarPerfil()"
+    />
+  } @else if (user(); as currentUser) {
+    @if (loadError(); as err) {
+      <section class="tf-perfil-alert" role="alert">
+        <span>{{ err }}</span>
+        <button mat-flat-button color="primary" type="button" (click)="cargarPerfil()">
+          Reintentar
+        </button>
+      </section>
+    }
+
+    <div class="tf-perfil-grid">
+      <section class="tf-surface-panel" aria-label="Datos de la cuenta">
+        <h2 class="tf-panel-title">Datos de la cuenta</h2>
+
+        <dl class="tf-detail-list">
+          <div class="tf-detail-list__row">
+            <dt>Nombre completo</dt>
+            <dd>{{ fullName() }}</dd>
+          </div>
+
+          <div class="tf-detail-list__row">
+            <dt>Usuario</dt>
+            <dd class="tf-mono">{{ currentUser.username }}</dd>
+          </div>
+
+          <div class="tf-detail-list__row">
+            <dt>Correo</dt>
+            <dd>{{ currentUser.email }}</dd>
+          </div>
+
+          <div class="tf-detail-list__row">
+            <dt>Departamento</dt>
+            <dd>{{ currentUser.departamentoNombre }} ({{ currentUser.departamentoCodigo }})</dd>
+          </div>
+
+          <div class="tf-detail-list__row">
+            <dt>Roles</dt>
+            <dd>{{ formatRoles(currentUser.roles) }}</dd>
+          </div>
+
+          <div class="tf-detail-list__row">
+            <dt>Estado de cuenta</dt>
+            <dd>
+              <app-status-badge label="Activa" variant="success" />
+            </dd>
+          </div>
+
+          @if (currentUser.ultimoAcceso) {
+            <div class="tf-detail-list__row">
+              <dt>Último acceso</dt>
+              <dd>{{ currentUser.ultimoAcceso | date: 'dd/MM/yyyy HH:mm' }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="tf-surface-panel" aria-label="Cambiar contraseña">
+        <h2 class="tf-panel-title">Cambiar contraseña</h2>
+
+        @if (passwordError(); as pErr) {
+          <div class="tf-perfil-alert tf-perfil-alert--inline" role="alert">
+            <span>{{ pErr }}</span>
+          </div>
+        }
+
+        <form
+          #pwdForm="ngForm"
+          [formGroup]="form"
+          (ngSubmit)="onSubmit(pwdForm)"
+          class="tf-pwd-form"
+          novalidate
+        >
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Contraseña actual</mat-label>
+            <input
+              matInput
+              [type]="hideCurrent() ? 'password' : 'text'"
+              formControlName="passwordActual"
+              autocomplete="current-password"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              aria-label="Mostrar u ocultar contraseña actual"
+              (click)="hideCurrent.set(!hideCurrent())"
+            >
+              <mat-icon>{{ hideCurrent() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
+            @if (form.controls.passwordActual.touched && form.controls.passwordActual.hasError('required')) {
+              <mat-error>Ingresa tu contraseña actual.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Nueva contraseña</mat-label>
+            <input
+              matInput
+              [type]="hideNew() ? 'password' : 'text'"
+              formControlName="passwordNueva"
+              autocomplete="new-password"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              aria-label="Mostrar u ocultar nueva contraseña"
+              (click)="hideNew.set(!hideNew())"
+            >
+              <mat-icon>{{ hideNew() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
+            @if (form.controls.passwordNueva.touched && form.controls.passwordNueva.hasError('required')) {
+              <mat-error>La nueva contraseña es obligatoria.</mat-error>
+            } @else if (
+              form.controls.passwordNueva.touched &&
+              (form.controls.passwordNueva.hasError('minlength') ||
+                form.controls.passwordNueva.hasError('maxlength') ||
+                form.controls.passwordNueva.hasError('passwordPolicy'))
+            ) {
+              <mat-error>La contraseña no cumple con la política de seguridad.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Confirmar contraseña</mat-label>
+            <input
+              matInput
+              [type]="hideConfirm() ? 'password' : 'text'"
+              formControlName="confirmarPassword"
+              autocomplete="new-password"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              aria-label="Mostrar u ocultar confirmación de contraseña"
+              (click)="hideConfirm.set(!hideConfirm())"
+            >
+              <mat-icon>{{ hideConfirm() ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
+            @if (
+              form.controls.confirmarPassword.touched &&
+              form.controls.confirmarPassword.hasError('required')
+            ) {
+              <mat-error>Confirma tu nueva contraseña.</mat-error>
+            }
+          </mat-form-field>
+
+          @if (form.hasError('passwordMismatch') && form.controls.confirmarPassword.touched) {
+            <p class="tf-inline-error" role="alert">Las contraseñas nuevas no coinciden.</p>
+          } @else if (
+            form.hasError('sameAsCurrentPassword') && form.controls.passwordNueva.touched
+          ) {
+            <p class="tf-inline-error" role="alert">
+              La nueva contraseña debe ser diferente a la actual.
+            </p>
+          }
+
+          <ul class="tf-policy-list" aria-label="Requisitos de contraseña">
+            <li [class.is-met]="policyChecks().minLength">
+              <mat-icon aria-hidden="true">
+                {{ policyChecks().minLength ? 'check_circle' : 'radio_button_unchecked' }}
+              </mat-icon>
+              <span>Entre 8 y 72 caracteres</span>
+            </li>
+            <li [class.is-met]="policyChecks().hasUpper">
+              <mat-icon aria-hidden="true">
+                {{ policyChecks().hasUpper ? 'check_circle' : 'radio_button_unchecked' }}
+              </mat-icon>
+              <span>Una letra mayúscula</span>
+            </li>
+            <li [class.is-met]="policyChecks().hasLower">
+              <mat-icon aria-hidden="true">
+                {{ policyChecks().hasLower ? 'check_circle' : 'radio_button_unchecked' }}
+              </mat-icon>
+              <span>Una letra minúscula</span>
+            </li>
+            <li [class.is-met]="policyChecks().hasDigit">
+              <mat-icon aria-hidden="true">
+                {{ policyChecks().hasDigit ? 'check_circle' : 'radio_button_unchecked' }}
+              </mat-icon>
+              <span>Un número</span>
+            </li>
+            <li [class.is-met]="policyChecks().hasSpecial">
+              <mat-icon aria-hidden="true">
+                {{ policyChecks().hasSpecial ? 'check_circle' : 'radio_button_unchecked' }}
+              </mat-icon>
+              <span>Un carácter especial</span>
+            </li>
+            <li [class.is-met]="passwordsMatch()">
+              <mat-icon aria-hidden="true">
+                {{ passwordsMatch() ? 'check_circle' : 'radio_button_unchecked' }}
+              </mat-icon>
+              <span>Coincidencia en confirmación</span>
+            </li>
+            <li [class.is-met]="isDifferentFromCurrent()">
+              <mat-icon aria-hidden="true">
+                {{ isDifferentFromCurrent() ? 'check_circle' : 'radio_button_unchecked' }}
+              </mat-icon>
+              <span>Diferente a la actual</span>
+            </li>
+          </ul>
+
+          <div class="tf-pwd-actions">
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              class="tf-submit-btn"
+              [disabled]="form.invalid || submitting()"
+            >
+              @if (submitting()) {
+                <mat-spinner diameter="18" />
+                <span>Guardando...</span>
+              } @else {
+                <span>Guardar</span>
+              }
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</div>

@@ -1,0 +1,23 @@
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Build y dependencias Backend
+backend/target/
+*.jar
+*.war
+*.ear
+
+# Build y dependencias Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# IDEs y sistema operativo
+.idea/
+*.iml
+.vscode/
+*.log
+Thumbs.db
+.DS_Store

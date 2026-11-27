@@ -1,0 +1,11 @@
+<section class="tf-chart-card">
+  <h2 class="tf-chart-card__title">{{ title() }}</h2>
+
+  @if (items().length === 0) {
+    <div class="tf-chart-card__empty">Sin datos</div>
+  } @else {
+    <div class="tf-chart-card__canvas-wrap">
+      <canvas #chartCanvas [attr.aria-label]="title()"></canvas>
+    </div>
+  }
+</section>

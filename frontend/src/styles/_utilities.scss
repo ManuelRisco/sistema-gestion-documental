@@ -1,0 +1,92 @@
+// Clases utilitarias corporativas reutilizables
+
+.tf-page-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+  }
+}
+
+.tf-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.tf-page-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--tf-primary-900);
+  letter-spacing: -0.015em;
+}
+
+.tf-page-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--tf-text-secondary);
+}
+
+.tf-card {
+  background: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+  box-shadow: var(--tf-shadow-sm);
+  padding: 20px;
+}
+
+.tf-table-container {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+}
+
+.tf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+
+  &--success {
+    color: var(--tf-success-fg);
+    background-color: var(--tf-success-bg);
+  }
+
+  &--warning {
+    color: var(--tf-warning-fg);
+    background-color: var(--tf-warning-bg);
+  }
+
+  &--error {
+    color: var(--tf-error-fg);
+    background-color: var(--tf-error-bg);
+  }
+
+  &--info {
+    color: var(--tf-info-fg);
+    background-color: var(--tf-info-bg);
+  }
+
+  &--neutral {
+    color: var(--tf-text-secondary);
+    background-color: var(--tf-border);
+  }
+}
+
+.tf-mono {
+  font-family: var(--tf-font-mono);
+  font-size: 0.85em;
+}

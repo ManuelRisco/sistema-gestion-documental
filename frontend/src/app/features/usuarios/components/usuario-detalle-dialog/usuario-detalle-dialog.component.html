@@ -1,0 +1,63 @@
+<h2 mat-dialog-title>Información del usuario</h2>
+
+<mat-dialog-content class="tf-user-detail-body">
+  @if (loading()) {
+    <app-loading-state message="Cargando..." />
+  } @else if (errorMessage(); as err) {
+    <app-empty-state icon="error_outline" [title]="err" actionLabel="Reintentar" (actionClicked)="cargar()" />
+  } @else if (usuario(); as user) {
+    <dl class="tf-detail-list">
+      <div class="tf-detail-list__row">
+        <dt>Nombre completo</dt>
+        <dd>{{ user.nombres }} {{ user.apellidos }}</dd>
+      </div>
+      <div class="tf-detail-list__row">
+        <dt>Usuario</dt>
+        <dd class="tf-mono">{{ user.username }}</dd>
+      </div>
+      <div class="tf-detail-list__row">
+        <dt>Correo</dt>
+        <dd>{{ user.email }}</dd>
+      </div>
+      <div class="tf-detail-list__row">
+        <dt>Departamento</dt>
+        <dd>{{ user.departamentoNombre }} ({{ user.departamentoCodigo }})</dd>
+      </div>
+      <div class="tf-detail-list__row">
+        <dt>Roles</dt>
+        <dd>{{ formatRoles(user.roles) }}</dd>
+      </div>
+      <div class="tf-detail-list__row">
+        <dt>Permiso de carga</dt>
+        <dd>{{ user.puedeSubirDocumentos ? 'Habilitado' : 'No habilitado' }}</dd>
+      </div>
+      <div class="tf-detail-list__row">
+        <dt>Estado</dt>
+        <dd>
+          <app-status-badge
+            [label]="user.activo ? 'Activo' : 'Inactivo'"
+            [variant]="user.activo ? 'success' : 'neutral'"
+          />
+        </dd>
+      </div>
+      <div class="tf-detail-list__row">
+        <dt>Cambio de contraseña</dt>
+        <dd>{{ user.requiereCambioPassword ? 'Requerido en próximo ingreso' : 'Completado' }}</dd>
+      </div>
+      @if (user.ultimoAcceso) {
+        <div class="tf-detail-list__row">
+          <dt>Último acceso</dt>
+          <dd>{{ user.ultimoAcceso | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+      }
+      <div class="tf-detail-list__row">
+        <dt>Registro</dt>
+        <dd>{{ user.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+    </dl>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-flat-button color="primary" type="button" mat-dialog-close>Cerrar</button>
+</mat-dialog-actions>

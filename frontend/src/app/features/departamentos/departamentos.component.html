@@ -1,0 +1,115 @@
+<div class="tf-page-container tf-admin-page">
+  <header class="tf-admin-header">
+    <h1 class="tf-page-title">Departamentos</h1>
+    <button mat-flat-button color="primary" type="button" (click)="abrirCrear()" class="tf-btn-icon">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      <span>Nuevo departamento</span>
+    </button>
+  </header>
+
+  <form [formGroup]="filterForm" class="tf-filters-bar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-search">
+      <mat-label>Buscar</mat-label>
+      <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+      <input
+        matInput
+        type="text"
+        formControlName="termino"
+        placeholder="Código o nombre"
+        (input)="onSearchChange()"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-select">
+      <mat-label>Estado</mat-label>
+      <mat-select formControlName="estado" (selectionChange)="onEstadoChange()">
+        <mat-option value="TODOS">Todos</mat-option>
+        <mat-option value="ACTIVOS">Activos</mat-option>
+        <mat-option value="INACTIVOS">Inactivos</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    @if (searchTerm() || estadoFiltro() !== 'TODOS') {
+      <button mat-stroked-button type="button" (click)="limpiarFiltros()">Limpiar</button>
+    }
+  </form>
+
+  @if (errorMessage(); as err) {
+    <section class="tf-admin-error" role="alert">
+      <span>{{ err }}</span>
+      <button mat-flat-button color="primary" type="button" (click)="cargarDepartamentos()">
+        Reintentar
+      </button>
+    </section>
+  }
+
+  @if (loading() && departamentos().length === 0) {
+    <app-loading-state message="Cargando..." />
+  } @else if (!loading() && !errorMessage() && filteredDepartamentos().length === 0) {
+    <app-empty-state
+      icon="apartment"
+      title="Sin departamentos"
+      [actionLabel]="searchTerm() || estadoFiltro() !== 'TODOS' ? 'Limpiar' : null"
+      (actionClicked)="limpiarFiltros()"
+    />
+  } @else if (filteredDepartamentos().length > 0) {
+    <section class="tf-table-card">
+      <div class="tf-table-scroll">
+        <table mat-table [dataSource]="pagedDepartamentos()" class="tf-admin-table">
+          <ng-container matColumnDef="codigo">
+            <th mat-header-cell *matHeaderCellDef>Código</th>
+            <td mat-cell *matCellDef="let dep" class="tf-mono tf-nowrap">{{ dep.codigo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="nombre">
+            <th mat-header-cell *matHeaderCellDef>Nombre</th>
+            <td mat-cell *matCellDef="let dep" class="tf-dep-name">{{ dep.nombre }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="estado">
+            <th mat-header-cell *matHeaderCellDef>Estado</th>
+            <td mat-cell *matCellDef="let dep">
+              <app-status-badge
+                [label]="dep.activo ? 'Activo' : 'Inactivo'"
+                [variant]="dep.activo ? 'success' : 'neutral'"
+              />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="acciones">
+            <th mat-header-cell *matHeaderCellDef>Acciones</th>
+            <td mat-cell *matCellDef="let dep" class="tf-nowrap">
+              <div class="tf-row-actions">
+                <button mat-button color="primary" type="button" (click)="abrirEditar(dep)">
+                  Editar
+                </button>
+                <button
+                  mat-button
+                  [color]="dep.activo ? 'warn' : 'primary'"
+                  type="button"
+                  [disabled]="togglingId() === dep.id"
+                  (click)="toggleEstado(dep)"
+                >
+                  {{ dep.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="filteredDepartamentos().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        showFirstLastButtons
+        aria-label="Paginación de departamentos"
+        (page)="onPageChange($event)"
+      />
+    </section>
+  }
+</div>

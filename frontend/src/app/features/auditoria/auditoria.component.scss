@@ -1,0 +1,84 @@
+.tf-audit-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tf-audit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tf-filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+}
+
+.tf-filter-field {
+  flex: 1 1 220px;
+}
+
+.tf-filter-date {
+  flex: 0 1 170px;
+}
+
+.tf-filter-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tf-filter-validation {
+  margin: 0;
+  color: var(--tf-error-fg);
+  font-size: 0.86rem;
+}
+
+.tf-audit-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--tf-radius-md);
+  background: var(--tf-error-bg);
+  color: var(--tf-error-fg);
+  border: 1px solid #fecaca;
+  font-size: 0.9rem;
+}
+
+.tf-table-card {
+  background: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+  overflow: hidden;
+}
+
+.tf-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tf-audit-table {
+  width: 100%;
+}
+
+.tf-details-cell {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tf-text-secondary);
+  font-size: 0.85rem;
+}
+
+.tf-nowrap {
+  white-space: nowrap;
+}

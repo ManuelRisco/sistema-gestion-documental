@@ -1,0 +1,126 @@
+.tf-search-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tf-search-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tf-search-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background-color: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+}
+
+.tf-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+}
+
+.tf-search-field--wide {
+  grid-column: span 2;
+
+  @media (max-width: 640px) {
+    grid-column: span 1;
+  }
+}
+
+.tf-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tf-search-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--tf-radius-md);
+  background-color: var(--tf-info-bg);
+  color: var(--tf-info-fg);
+  border: 1px solid #bae6fd;
+  font-size: 0.85rem;
+}
+
+.tf-search-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--tf-radius-md);
+  background-color: var(--tf-error-bg);
+  color: var(--tf-error-fg);
+  border: 1px solid #fecaca;
+  font-size: 0.9rem;
+}
+
+.tf-table-card {
+  background-color: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+  overflow: hidden;
+}
+
+.tf-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tf-search-table {
+  width: 100%;
+
+  &__name {
+    font-weight: 500;
+    color: var(--tf-text-primary);
+  }
+}
+
+.tf-col-nowrap {
+  white-space: nowrap;
+}
+
+.tf-match-cell {
+  max-width: 340px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.tf-match-meta {
+  font-size: 0.8rem;
+  color: var(--tf-text-secondary);
+}
+
+.tf-match-snippet {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--tf-text-secondary);
+  word-break: break-word;
+}
+
+.tf-match-highlight {
+  padding: 0 3px;
+  border-radius: 3px;
+  background-color: #fef08a;
+  color: var(--tf-text-primary);
+  font-weight: 600;
+}

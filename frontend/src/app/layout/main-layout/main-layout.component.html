@@ -1,0 +1,33 @@
+<a class="tf-skip-link" href="#main-content">Saltar al contenido principal</a>
+
+<mat-sidenav-container class="tf-layout-container" autosize>
+  <mat-sidenav
+    class="tf-layout-sidenav"
+    [class.tf-layout-sidenav--compact]="collapsed() && !isMobile()"
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="sidenavOpened()"
+    (closedStart)="onMobileSidenavClosed()"
+  >
+    <app-sidebar
+      [items]="navItems()"
+      [collapsed]="collapsed()"
+      [isMobile]="isMobile()"
+      (itemSelected)="onNavItemSelected()"
+      (toggleCollapse)="onToggleDesktopCollapse()"
+    />
+  </mat-sidenav>
+
+  <mat-sidenav-content class="tf-layout-content-wrap">
+    <app-navbar
+      [user]="currentUser()"
+      [isMobile]="isMobile()"
+      [sidenavOpen]="isMobile() ? mobileOpen() : !collapsed()"
+      (menuToggle)="onMenuToggle()"
+      (logoutClicked)="onLogoutRequested()"
+    />
+
+    <main id="main-content" class="tf-main-content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

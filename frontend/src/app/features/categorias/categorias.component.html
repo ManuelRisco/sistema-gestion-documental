@@ -1,0 +1,122 @@
+<div class="tf-page-container tf-admin-page">
+  <header class="tf-admin-header">
+    <h1 class="tf-page-title">Categorías</h1>
+    <button mat-flat-button color="primary" type="button" (click)="abrirCrear()" class="tf-btn-icon">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      <span>Nueva categoría</span>
+    </button>
+  </header>
+
+  <form [formGroup]="filterForm" class="tf-filters-bar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-search">
+      <mat-label>Buscar</mat-label>
+      <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+      <input
+        matInput
+        type="text"
+        formControlName="termino"
+        placeholder="Código o nombre"
+        (input)="onSearchChange()"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-select">
+      <mat-label>Estado</mat-label>
+      <mat-select formControlName="estado" (selectionChange)="onEstadoChange()">
+        <mat-option value="TODOS">Todos</mat-option>
+        <mat-option value="ACTIVOS">Activos</mat-option>
+        <mat-option value="INACTIVOS">Inactivos</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    @if (searchTerm() || estadoFiltro() !== 'TODOS') {
+      <button mat-stroked-button type="button" (click)="limpiarFiltros()">Limpiar</button>
+    }
+  </form>
+
+  @if (errorMessage(); as err) {
+    <section class="tf-admin-error" role="alert">
+      <span>{{ err }}</span>
+      <button mat-flat-button color="primary" type="button" (click)="cargarCategorias()">
+        Reintentar
+      </button>
+    </section>
+  }
+
+  @if (loading() && categorias().length === 0) {
+    <app-loading-state message="Cargando..." />
+  } @else if (!loading() && !errorMessage() && filteredCategorias().length === 0) {
+    <app-empty-state
+      icon="category"
+      title="Sin categorías"
+      [actionLabel]="searchTerm() || estadoFiltro() !== 'TODOS' ? 'Limpiar' : null"
+      (actionClicked)="limpiarFiltros()"
+    />
+  } @else if (filteredCategorias().length > 0) {
+    <section class="tf-table-card">
+      <div class="tf-table-scroll">
+        <table mat-table [dataSource]="pagedCategorias()" class="tf-admin-table">
+          <ng-container matColumnDef="codigo">
+            <th mat-header-cell *matHeaderCellDef>Código</th>
+            <td mat-cell *matCellDef="let cat" class="tf-mono tf-nowrap">{{ cat.codigo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="nombre">
+            <th mat-header-cell *matHeaderCellDef>Nombre</th>
+            <td mat-cell *matCellDef="let cat" class="tf-cat-name">{{ cat.nombre }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="descripcion">
+            <th mat-header-cell *matHeaderCellDef>Descripción</th>
+            <td mat-cell *matCellDef="let cat" class="tf-cat-desc">
+              {{ cat.descripcion || '—' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="estado">
+            <th mat-header-cell *matHeaderCellDef>Estado</th>
+            <td mat-cell *matCellDef="let cat">
+              <app-status-badge
+                [label]="cat.activo ? 'Activo' : 'Inactivo'"
+                [variant]="cat.activo ? 'success' : 'neutral'"
+              />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="acciones">
+            <th mat-header-cell *matHeaderCellDef>Acciones</th>
+            <td mat-cell *matCellDef="let cat" class="tf-nowrap">
+              <div class="tf-row-actions">
+                <button mat-button color="primary" type="button" (click)="abrirEditar(cat)">
+                  Editar
+                </button>
+                <button
+                  mat-button
+                  [color]="cat.activo ? 'warn' : 'primary'"
+                  type="button"
+                  [disabled]="togglingId() === cat.id"
+                  (click)="toggleEstado(cat)"
+                >
+                  {{ cat.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="filteredCategorias().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        showFirstLastButtons
+        aria-label="Paginación de categorías"
+        (page)="onPageChange($event)"
+      />
+    </section>
+  }
+</div>

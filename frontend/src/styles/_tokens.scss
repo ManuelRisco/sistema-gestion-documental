@@ -1,0 +1,58 @@
+// Tokens visuales corporativos — Tecnofilm S.A.C.
+
+:root {
+  // Paleta principal corporativa
+  --tf-primary-950: #091b31;
+  --tf-primary-900: #0f2a4a;
+  --tf-primary-800: #153b66;
+  --tf-primary-700: #1b4d7e;
+  --tf-primary-600: #24639e;
+  --tf-primary-100: #e0eef9;
+  --tf-primary-50: #f0f6fc;
+
+  // Acento y neutrales
+  --tf-accent: #0ea5e9;
+  --tf-accent-dark: #0284c7;
+  --tf-bg: #f4f6f9;
+  --tf-surface: #ffffff;
+  --tf-surface-subtle: #f8fafc;
+  --tf-border: #e2e8f0;
+  --tf-border-strong: #cbd5e1;
+
+  // Tipografía
+  --tf-text-primary: #0f172a;
+  --tf-text-secondary: #475569;
+  --tf-text-muted: #64748b;
+  --tf-font-sans: 'Inter', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+  --tf-font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+  // Estados semánticos
+  --tf-success-fg: #15803d;
+  --tf-success-bg: #dcfce7;
+  --tf-warning-fg: #b45309;
+  --tf-warning-bg: #fef3c7;
+  --tf-error-fg: #b91c1c;
+  --tf-error-bg: #fee2e2;
+  --tf-info-fg: #0369a1;
+  --tf-info-bg: #e0f2fe;
+
+  // Niveles de confidencialidad
+  --tf-conf-publico-fg: #15803d;
+  --tf-conf-publico-bg: #dcfce7;
+  --tf-conf-departamental-fg: #1d4ed8;
+  --tf-conf-departamental-bg: #dbeafe;
+  --tf-conf-confidencial-fg: #9a3412;
+  --tf-conf-confidencial-bg: #ffedd5;
+  --tf-conf-restringido-fg: #7f1d1d;
+  --tf-conf-restringido-bg: #fee2e2;
+
+  // Métricas de layout
+  --tf-sidebar-width: 260px;
+  --tf-sidebar-collapsed-width: 72px;
+  --tf-navbar-height: 64px;
+  --tf-radius-sm: 6px;
+  --tf-radius-md: 10px;
+  --tf-radius-lg: 14px;
+  --tf-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --tf-shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.04);
+}

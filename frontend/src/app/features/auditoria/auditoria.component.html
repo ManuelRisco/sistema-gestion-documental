@@ -1,0 +1,136 @@
+<div class="tf-page-container tf-audit-page">
+  <header class="tf-audit-header">
+    <h1 class="tf-page-title">Auditoría</h1>
+  </header>
+
+  <form [formGroup]="filterForm" (ngSubmit)="buscar()" class="tf-filters-bar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-field">
+      <mat-label>Usuario</mat-label>
+      <mat-select formControlName="usuarioId">
+        <mat-option [value]="null">Todos</mat-option>
+        @for (u of usuarios(); track u.id) {
+          <mat-option [value]="u.id">{{ u.nombres }} {{ u.apellidos }} ({{ u.username }})</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-field">
+      <mat-label>Acción</mat-label>
+      <mat-select formControlName="accion">
+        <mat-option [value]="null">Todas</mat-option>
+        @for (opt of actionOptions; track opt.value) {
+          <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-date">
+      <mat-label>Fecha desde</mat-label>
+      <input matInput type="date" formControlName="fechaDesde" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-filter-date">
+      <mat-label>Fecha hasta</mat-label>
+      <input matInput type="date" formControlName="fechaHasta" />
+    </mat-form-field>
+
+    <div class="tf-filter-actions">
+      <button mat-flat-button color="primary" type="submit" [disabled]="loading()">Buscar</button>
+      @if (hasActiveFilters() || filterForm.dirty) {
+        <button mat-stroked-button type="button" [disabled]="loading()" (click)="limpiar()">Limpiar</button>
+      }
+    </div>
+  </form>
+
+  @if (filterError(); as fErr) {
+    <p class="tf-filter-validation" role="alert">{{ fErr }}</p>
+  }
+
+  @if (errorMessage(); as err) {
+    <section class="tf-audit-error" role="alert">
+      <span>{{ err }}</span>
+      <button mat-flat-button color="primary" type="button" (click)="cargarEventos()">Reintentar</button>
+    </section>
+  }
+
+  @if (loading() && eventos().length === 0) {
+    <app-loading-state message="Cargando..." />
+  } @else if (!loading() && !errorMessage() && eventos().length === 0) {
+    <app-empty-state
+      icon="history"
+      title="Sin registros de auditoría"
+      [actionLabel]="hasActiveFilters() ? 'Limpiar' : null"
+      (actionClicked)="limpiar()"
+    />
+  } @else if (eventos().length > 0) {
+    <section class="tf-table-card">
+      <div class="tf-table-scroll">
+        <table
+          mat-table
+          [dataSource]="eventos()"
+          matSort
+          (matSortChange)="onSortChange($event)"
+          class="tf-audit-table"
+        >
+          <ng-container matColumnDef="fechaEvento">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Fecha y hora</th>
+            <td mat-cell *matCellDef="let row" class="tf-nowrap">
+              {{ row.fechaEvento | date: 'dd/MM/yyyy HH:mm:ss' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="usuario">
+            <th mat-header-cell *matHeaderCellDef>Usuario</th>
+            <td mat-cell *matCellDef="let row" class="tf-mono tf-nowrap">
+              {{ row.username || row.usernameIntento || '-' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="accion">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Acción</th>
+            <td mat-cell *matCellDef="let row" class="tf-nowrap">
+              <app-status-badge
+                [label]="formatAction(row.accion).label"
+                [variant]="formatAction(row.accion).variant"
+              />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="documento">
+            <th mat-header-cell *matHeaderCellDef>Documento</th>
+            <td mat-cell *matCellDef="let row" class="tf-mono tf-nowrap">
+              {{ row.documentoCodigo || '-' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="detalles">
+            <th mat-header-cell *matHeaderCellDef>Detalles</th>
+            <td mat-cell *matCellDef="let row" class="tf-details-cell">
+              {{ formatDetailsSummary(row) }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="acciones">
+            <th mat-header-cell *matHeaderCellDef>Acciones</th>
+            <td mat-cell *matCellDef="let row" class="tf-nowrap">
+              <button mat-button type="button" (click)="abrirDetalle(row)">Ver</button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        showFirstLastButtons
+        aria-label="Paginación de auditoría"
+        (page)="onPageChange($event)"
+      />
+    </section>
+  }
+</div>

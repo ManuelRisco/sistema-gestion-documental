@@ -1,0 +1,151 @@
+<div class="tf-page-container tf-ocr-page">
+  <header class="tf-ocr-header">
+    <h1 class="tf-page-title">OCR</h1>
+    <div class="tf-ocr-header__actions">
+      <a mat-stroked-button routerLink="/busqueda">Buscar contenido</a>
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        [disabled]="loadingStatus() || loadingDocs()"
+        (click)="actualizar()"
+      >
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        <span>Actualizar</span>
+      </button>
+    </div>
+  </header>
+
+  @if (statusError(); as err) {
+    <section class="tf-ocr-alert" role="alert">
+      <span>{{ err }}</span>
+      <button mat-button color="primary" type="button" (click)="recargarEstado()">Reintentar</button>
+    </section>
+  } @else if (loadingStatus() && !ocrStatus()) {
+    <app-loading-state message="Consultando estado OCR..." />
+  } @else if (ocrStatus(); as status) {
+    <section class="tf-ocr-summary">
+      <div class="tf-ocr-counters">
+        <div class="tf-ocr-counter">
+          <span class="tf-ocr-counter__label">Pendientes</span>
+          <strong class="tf-ocr-counter__value">{{ status.pendientes }}</strong>
+        </div>
+        <div class="tf-ocr-counter">
+          <span class="tf-ocr-counter__label">Procesando</span>
+          <strong class="tf-ocr-counter__value">{{ status.procesando }}</strong>
+        </div>
+        <div class="tf-ocr-counter">
+          <span class="tf-ocr-counter__label">Completados</span>
+          <strong class="tf-ocr-counter__value">{{ status.completados }}</strong>
+        </div>
+        <div class="tf-ocr-counter">
+          <span class="tf-ocr-counter__label">Errores</span>
+          <strong class="tf-ocr-counter__value" [class.tf-ocr-counter__value--error]="status.errores > 0">
+            {{ status.errores }}
+          </strong>
+        </div>
+      </div>
+
+      @if (status.erroresConfiguracion.length > 0) {
+        <ul class="tf-ocr-config-errors" role="alert">
+          @for (item of status.erroresConfiguracion; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  <section class="tf-ocr-docs">
+    <div class="tf-ocr-docs__toolbar">
+      <h2 class="tf-section-title">Documentos</h2>
+
+      <form [formGroup]="filterForm" (ngSubmit)="aplicarFiltro()" class="tf-ocr-docs__search">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tf-ocr-docs__input">
+          <mat-label>Nombre o código</mat-label>
+          <input matInput type="text" formControlName="termino" placeholder="Nombre o DOC-..." />
+        </mat-form-field>
+        <button mat-flat-button color="primary" type="submit">Buscar</button>
+        @if (activeFilter()) {
+          <button mat-stroked-button type="button" (click)="limpiarFiltro()">Limpiar</button>
+        }
+      </form>
+    </div>
+
+    @if (docsError(); as err) {
+      <section class="tf-ocr-alert" role="alert">
+        <span>{{ err }}</span>
+        <button mat-button color="primary" type="button" (click)="cargarDocumentos()">
+          Reintentar
+        </button>
+      </section>
+    } @else if (loadingDocs() && documentos().length === 0) {
+      <app-loading-state message="Cargando documentos..." />
+    } @else if (!loadingDocs() && documentos().length === 0) {
+      <app-empty-state
+        icon="document_scanner"
+        title="Sin documentos"
+        [actionLabel]="activeFilter() ? 'Limpiar' : null"
+        (actionClicked)="limpiarFiltro()"
+      />
+    } @else {
+      <div class="tf-table-scroll">
+        <table mat-table [dataSource]="documentos()" class="tf-ocr-table">
+          <ng-container matColumnDef="codigo">
+            <th mat-header-cell *matHeaderCellDef>Código</th>
+            <td mat-cell *matCellDef="let doc" class="tf-mono tf-col-nowrap">{{ doc.codigo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="nombre">
+            <th mat-header-cell *matHeaderCellDef>Nombre</th>
+            <td mat-cell *matCellDef="let doc" class="tf-ocr-table__name">{{ doc.nombre }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="departamento">
+            <th mat-header-cell *matHeaderCellDef>Departamento</th>
+            <td mat-cell *matCellDef="let doc">{{ doc.departamentoNombre }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="versionActual">
+            <th mat-header-cell *matHeaderCellDef>Versión</th>
+            <td mat-cell *matCellDef="let doc" class="tf-mono">v{{ doc.versionActual }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="fechaDocumento">
+            <th mat-header-cell *matHeaderCellDef>Fecha</th>
+            <td mat-cell *matCellDef="let doc" class="tf-col-nowrap">
+              {{ doc.fechaDocumento | date: 'dd/MM/yyyy' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="acciones">
+            <th mat-header-cell *matHeaderCellDef>Acciones</th>
+            <td mat-cell *matCellDef="let doc" class="tf-col-nowrap">
+              <a
+                mat-button
+                color="primary"
+                [routerLink]="['/documentos', doc.id]"
+                [queryParams]="{ tab: 'ocr' }"
+              >
+                Ver OCR
+              </a>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        showFirstLastButtons
+        aria-label="Paginación de documentos OCR"
+        (page)="onPageChange($event)"
+      />
+    }
+  </section>
+</div>

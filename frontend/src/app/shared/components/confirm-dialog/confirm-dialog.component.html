@@ -1,0 +1,34 @@
+<div class="tf-confirm-dialog">
+  <div class="tf-confirm-header">
+    <span class="tf-confirm-icon" [class]="toneClass" aria-hidden="true">
+      <mat-icon>{{ iconName }}</mat-icon>
+    </span>
+    <h2 mat-dialog-title class="tf-confirm-title">{{ data.title }}</h2>
+  </div>
+
+  <mat-dialog-content class="tf-confirm-content">
+    <p class="tf-confirm-message">{{ data.message }}</p>
+
+    @if (data.details && data.details.length > 0) {
+      <ul class="tf-confirm-details">
+        @for (detail of data.details; track detail) {
+          <li>{{ detail }}</li>
+        }
+      </ul>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="tf-confirm-actions">
+    <button mat-stroked-button type="button" (click)="onCancel()">
+      {{ data.cancelText ?? 'Cancelar' }}
+    </button>
+    <button
+      mat-flat-button
+      type="button"
+      [color]="data.tone === 'danger' ? 'warn' : 'primary'"
+      (click)="onConfirm()"
+    >
+      {{ data.confirmText ?? 'Confirmar' }}
+    </button>
+  </mat-dialog-actions>
+</div>

@@ -1,0 +1,16 @@
+.tf-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.tf-dialog-error {
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-error-bg);
+  color: var(--tf-error-fg);
+  border: 1px solid #fecaca;
+  font-size: 0.85rem;
+}

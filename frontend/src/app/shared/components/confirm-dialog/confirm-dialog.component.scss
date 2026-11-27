@@ -1,0 +1,74 @@
+.tf-confirm-dialog {
+  min-width: 300px;
+  max-width: 480px;
+}
+
+.tf-confirm-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px 8px;
+}
+
+.tf-confirm-title {
+  margin: 0;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--tf-primary-900);
+}
+
+.tf-confirm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+
+  &--primary {
+    background-color: var(--tf-primary-100);
+    color: var(--tf-primary-700);
+  }
+
+  &--warning {
+    background-color: var(--tf-warning-bg);
+    color: var(--tf-warning-fg);
+  }
+
+  &--danger {
+    background-color: var(--tf-error-bg);
+    color: var(--tf-error-fg);
+  }
+}
+
+.tf-confirm-content {
+  padding-top: 4px;
+}
+
+.tf-confirm-message {
+  margin: 0;
+  color: var(--tf-text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.tf-confirm-details {
+  margin: 12px 0 0;
+  padding: 10px 14px 10px 28px;
+  background-color: var(--tf-surface-subtle);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-sm);
+  color: var(--tf-text-primary);
+  font-size: 0.85rem;
+
+  li + li {
+    margin-top: 4px;
+  }
+}
+
+.tf-confirm-actions {
+  gap: 8px;
+  padding: 12px 24px 18px;
+}

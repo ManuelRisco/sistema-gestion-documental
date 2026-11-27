@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "http://192.168.1.29:8089",
+    "secure": false,
+    "changeOrigin": false,
+    "logLevel": "info"
+  }
+}

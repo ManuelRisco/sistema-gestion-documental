@@ -1,0 +1,26 @@
+.tf-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.tf-two-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tf-dialog-error {
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-error-bg);
+  color: var(--tf-error-fg);
+  border: 1px solid #fecaca;
+  font-size: 0.85rem;
+}

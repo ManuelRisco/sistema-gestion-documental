@@ -1,0 +1,57 @@
+<h2 mat-dialog-title>Detalle del evento</h2>
+
+<mat-dialog-content class="tf-audit-detail-body">
+  <dl class="tf-detail-list">
+    <div class="tf-detail-list__row">
+      <dt>Fecha y hora</dt>
+      <dd>{{ row.fechaEvento | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+    </div>
+
+    <div class="tf-detail-list__row">
+      <dt>Usuario</dt>
+      <dd class="tf-mono">{{ row.username || row.usernameIntento || '-' }}</dd>
+    </div>
+
+    <div class="tf-detail-list__row">
+      <dt>Acción</dt>
+      <dd>
+        <app-status-badge [label]="actionMeta.label" [variant]="actionMeta.variant" />
+      </dd>
+    </div>
+
+    <div class="tf-detail-list__row">
+      <dt>Documento</dt>
+      <dd class="tf-mono">{{ row.documentoCodigo || '-' }}</dd>
+    </div>
+
+    <div class="tf-detail-list__row">
+      <dt>Entidad</dt>
+      <dd>{{ row.entidadAfectada }}{{ row.entidadId !== null ? ' #' + row.entidadId : '' }}</dd>
+    </div>
+
+    @if (row.ipOrigen) {
+      <div class="tf-detail-list__row">
+        <dt>IP de origen</dt>
+        <dd class="tf-mono">{{ row.ipOrigen }}</dd>
+      </div>
+    }
+
+    @if (row.userAgent) {
+      <div class="tf-detail-list__row tf-detail-list__row--stack">
+        <dt>Cliente</dt>
+        <dd class="tf-wrap-text">{{ row.userAgent }}</dd>
+      </div>
+    }
+
+    @for (item of detalles(); track item.key) {
+      <div class="tf-detail-list__row">
+        <dt>{{ item.label }}</dt>
+        <dd class="tf-wrap-text">{{ item.value }}</dd>
+      </div>
+    }
+  </dl>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-flat-button color="primary" type="button" mat-dialog-close>Cerrar</button>
+</mat-dialog-actions>

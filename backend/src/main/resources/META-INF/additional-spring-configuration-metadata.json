@@ -1,0 +1,174 @@
+{
+  "properties": [
+    {
+      "name": "app.cors.allowed-origins",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Orígenes permitidos por la política CORS del frontend."
+    },
+    {
+      "name": "app.storage.base-path",
+      "type": "java.lang.String",
+      "description": "Ruta raíz del almacenamiento físico de documentos."
+    },
+    {
+      "name": "app.storage.quarantine-path",
+      "type": "java.lang.String",
+      "description": "Ruta de cuarentena para archivos rechazados por seguridad o antivirus."
+    },
+    {
+      "name": "app.storage.temp-analysis-path",
+      "type": "java.lang.String",
+      "description": "Directorio temporal para análisis preliminar OCR."
+    },
+    {
+      "name": "app.storage.max-file-size-mb",
+      "type": "java.lang.Integer",
+      "description": "Tamaño máximo permitido por archivo en megabytes."
+    },
+    {
+      "name": "app.storage.max-zip-uncompressed-mb",
+      "type": "java.lang.Integer",
+      "description": "Tamaño máximo descomprimido permitido para contenedores OOXML en MB."
+    },
+    {
+      "name": "app.storage.max-zip-entries",
+      "type": "java.lang.Integer",
+      "description": "Número máximo de entradas permitidas dentro de contenedores ZIP/OOXML."
+    },
+    {
+      "name": "app.storage.max-zip-ratio",
+      "type": "java.lang.Integer",
+      "description": "Razón máxima de compresión permitida para prevenir ZIP bombs."
+    },
+    {
+      "name": "app.antivirus.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Habilita el escaneo antivirus mediante ClamAV."
+    },
+    {
+      "name": "app.antivirus.require-verified",
+      "type": "java.lang.Boolean",
+      "description": "Exige verificación antivirus exitosa antes de almacenar archivos."
+    },
+    {
+      "name": "app.antivirus.clamav-host",
+      "type": "java.lang.String",
+      "description": "Host del daemon ClamAV (clamd)."
+    },
+    {
+      "name": "app.antivirus.clamav-port",
+      "type": "java.lang.Integer",
+      "description": "Puerto TCP del daemon ClamAV."
+    },
+    {
+      "name": "app.antivirus.timeout-ms",
+      "type": "java.lang.Integer",
+      "description": "Tiempo límite de conexión y escaneo antivirus en milisegundos."
+    },
+    {
+      "name": "app.ocr.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Habilita el procesamiento OCR con PDFBox y Tesseract."
+    },
+    {
+      "name": "app.ocr.auto-trigger-on-upload",
+      "type": "java.lang.Boolean",
+      "description": "Dispara OCR automáticamente al registrar o versionar documentos compatibles."
+    },
+    {
+      "name": "app.ocr.recovery-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Reintenta trabajos OCR pendientes al iniciar la aplicación."
+    },
+    {
+      "name": "app.ocr.tesseract-executable",
+      "type": "java.lang.String",
+      "description": "Ruta al ejecutable de Tesseract OCR."
+    },
+    {
+      "name": "app.ocr.tessdata-path",
+      "type": "java.lang.String",
+      "description": "Directorio tessdata con los modelos de idioma de Tesseract."
+    },
+    {
+      "name": "app.ocr.language",
+      "type": "java.lang.String",
+      "description": "Código de idioma utilizado por Tesseract OCR."
+    },
+    {
+      "name": "app.ocr.dpi",
+      "type": "java.lang.Integer",
+      "description": "Resolución DPI para rasterizar páginas PDF antes del OCR."
+    },
+    {
+      "name": "app.ocr.max-pages",
+      "type": "java.lang.Integer",
+      "description": "Cantidad máxima de páginas procesadas por documento en OCR."
+    },
+    {
+      "name": "app.ocr.max-image-dimension-px",
+      "type": "java.lang.Integer",
+      "description": "Dimensión máxima permitida por imagen en píxeles antes de escalar."
+    },
+    {
+      "name": "app.ocr.max-processing-seconds",
+      "type": "java.lang.Integer",
+      "description": "Tiempo máximo de procesamiento OCR por documento en segundos."
+    },
+    {
+      "name": "app.ocr.min-native-chars-per-page",
+      "type": "java.lang.Integer",
+      "description": "Mínimo de caracteres nativos por página para omitir OCR con Tesseract."
+    },
+    {
+      "name": "app.ocr.pool-core-size",
+      "type": "java.lang.Integer",
+      "description": "Número base de hilos del pool de ejecución OCR."
+    },
+    {
+      "name": "app.ocr.pool-max-size",
+      "type": "java.lang.Integer",
+      "description": "Número máximo de hilos del pool de ejecución OCR."
+    },
+    {
+      "name": "app.ocr.pool-queue-capacity",
+      "type": "java.lang.Integer",
+      "description": "Capacidad de cola de tareas pendientes del pool OCR."
+    },
+    {
+      "name": "app.ocr.analysis-ttl-minutes",
+      "type": "java.lang.Integer",
+      "description": "Tiempo de vida en minutos para análisis preliminares en caché."
+    },
+    {
+      "name": "app.ocr.analysis-max-cache-entries",
+      "type": "java.lang.Integer",
+      "description": "Cantidad máxima de entradas en caché de análisis preliminares OCR."
+    },
+    {
+      "name": "app.ocr.analysis-cleanup-interval-ms",
+      "type": "java.lang.Long",
+      "description": "Intervalo en milisegundos para limpiar análisis preliminares expirados."
+    },
+    {
+      "name": "app.security.cookie-secure",
+      "type": "java.lang.Boolean",
+      "description": "Marca cookies de sesión y CSRF con el atributo Secure (HTTPS)."
+    },
+    {
+      "name": "app.security.max-concurrent-sessions",
+      "type": "java.lang.Integer",
+      "description": "Máximo de sesiones concurrentes permitidas por usuario."
+    },
+    {
+      "name": "app.security.login-max-attempts",
+      "type": "java.lang.Integer",
+      "description": "Máximo de intentos fallidos de inicio de sesión antes del bloqueo temporal."
+    },
+    {
+      "name": "app.security.login-window-minutes",
+      "type": "java.lang.Integer",
+      "description": "Ventana de tiempo en minutos para el límite de intentos de inicio de sesión."
+    }
+  ]
+}

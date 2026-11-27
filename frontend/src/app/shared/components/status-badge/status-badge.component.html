@@ -1,0 +1,6 @@
+<span [class]="badgeClass()">
+  @if (icon(); as iconName) {
+    <mat-icon class="tf-status-badge__icon" aria-hidden="true">{{ iconName }}</mat-icon>
+  }
+  <span>{{ label() }}</span>
+</span>

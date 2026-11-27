@@ -1,0 +1,63 @@
+.tf-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+
+  &__icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 14px;
+  }
+
+  &--success {
+    color: var(--tf-success-fg);
+    background-color: var(--tf-success-bg);
+  }
+
+  &--warning {
+    color: var(--tf-warning-fg);
+    background-color: var(--tf-warning-bg);
+  }
+
+  &--error {
+    color: var(--tf-error-fg);
+    background-color: var(--tf-error-bg);
+  }
+
+  &--info {
+    color: var(--tf-info-fg);
+    background-color: var(--tf-info-bg);
+  }
+
+  &--neutral {
+    color: var(--tf-text-secondary);
+    background-color: var(--tf-border);
+  }
+
+  &--publico {
+    color: var(--tf-conf-publico-fg);
+    background-color: var(--tf-conf-publico-bg);
+  }
+
+  &--departamental {
+    color: var(--tf-conf-departamental-fg);
+    background-color: var(--tf-conf-departamental-bg);
+  }
+
+  &--confidencial {
+    color: var(--tf-conf-confidencial-fg);
+    background-color: var(--tf-conf-confidencial-bg);
+  }
+
+  &--restringido {
+    color: var(--tf-conf-restringido-fg);
+    background-color: var(--tf-conf-restringido-bg);
+  }
+}

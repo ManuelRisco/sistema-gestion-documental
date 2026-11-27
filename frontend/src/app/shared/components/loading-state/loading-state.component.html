@@ -1,0 +1,11 @@
+<div
+  class="tf-loading-state"
+  [class.tf-loading-state--compact]="compact()"
+  role="status"
+  aria-live="polite"
+>
+  <mat-spinner [diameter]="diameter()" />
+  @if (message()) {
+    <p class="tf-loading-state__message">{{ message() }}</p>
+  }
+</div>

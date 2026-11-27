@@ -1,0 +1,92 @@
+.tf-permisos-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 1.4fr);
+  gap: 18px;
+  align-items: start;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tf-panel {
+  background-color: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+  padding: 20px;
+
+  &__title {
+    margin: 0 0 14px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--tf-text-primary);
+  }
+}
+
+.tf-permiso-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tf-tipo-group {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.tf-permiso-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.tf-permiso-error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--tf-error-fg);
+}
+
+.tf-two-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tf-permiso-submit {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tf-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tf-permisos-table {
+  width: 100%;
+}
+
+.tf-permisos-actions {
+  white-space: nowrap;
+}
+
+.tf-permisos-row--editing {
+  background-color: var(--tf-primary-50);
+}
+
+.tf-permiso-protected {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--tf-radius-sm);
+  background-color: var(--tf-surface-subtle);
+  border: 1px solid var(--tf-border);
+  color: var(--tf-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+}

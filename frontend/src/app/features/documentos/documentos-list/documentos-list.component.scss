@@ -1,0 +1,94 @@
+.tf-docs-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tf-docs-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.tf-docs-search-btn ::ng-deep .mdc-button__label,
+.tf-docs-register-btn ::ng-deep .mdc-button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tf-filters-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background-color: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+}
+
+.tf-filter-search {
+  flex: 1 1 240px;
+}
+
+.tf-filter-select {
+  flex: 0 1 190px;
+}
+
+.tf-filter-select-sm {
+  flex: 0 1 150px;
+}
+
+.tf-filter-date {
+  flex: 0 1 160px;
+}
+
+.tf-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tf-docs-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--tf-radius-md);
+  background-color: var(--tf-error-bg);
+  color: var(--tf-error-fg);
+  border: 1px solid #fecaca;
+  font-size: 0.9rem;
+}
+
+.tf-table-card {
+  background-color: var(--tf-surface);
+  border: 1px solid var(--tf-border);
+  border-radius: var(--tf-radius-md);
+  overflow: hidden;
+}
+
+.tf-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tf-docs-table {
+  width: 100%;
+
+  &__name {
+    font-weight: 500;
+    color: var(--tf-text-primary);
+  }
+}

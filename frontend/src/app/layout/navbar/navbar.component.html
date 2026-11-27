@@ -1,0 +1,71 @@
+<mat-toolbar class="tf-navbar">
+  <div class="tf-navbar__left">
+    <button
+      mat-icon-button
+      type="button"
+      class="tf-navbar__menu-btn"
+      [attr.aria-label]="isMobile() ? 'Abrir o cerrar menú de navegación' : 'Alternar ancho del menú lateral'"
+      [attr.aria-expanded]="sidenavOpen()"
+      (click)="menuToggle.emit()"
+    >
+      <mat-icon>menu</mat-icon>
+    </button>
+
+    <div class="tf-navbar__titles">
+      <h1 class="tf-navbar__system-name">Sistema de Gestión Documental</h1>
+      <span class="tf-navbar__company">Tecnofilm S.A.C.</span>
+    </div>
+  </div>
+
+  <div class="tf-navbar__right">
+    <div class="tf-navbar__dept-chip" title="Departamento asignado">
+      <mat-icon class="tf-navbar__dept-icon" aria-hidden="true">apartment</mat-icon>
+      <span>{{ user()?.departamentoNombre ?? 'Departamento pendiente' }}</span>
+    </div>
+
+    <button
+      mat-button
+      type="button"
+      class="tf-navbar__profile-trigger"
+      [matMenuTriggerFor]="profileMenu"
+      aria-label="Menú de usuario y perfil"
+    >
+      <span class="tf-navbar__avatar" aria-hidden="true">{{ initials() }}</span>
+      <span class="tf-navbar__user-meta">
+        <span class="tf-navbar__user-name">{{ user()?.displayName ?? 'Sesión no iniciada' }}</span>
+        <span class="tf-navbar__user-handle">
+          {{ user() ? '@' + user()!.username + ' · ' + roleLabel() : 'Tecnofilm S.A.C.' }}
+        </span>
+      </span>
+      <mat-icon class="tf-navbar__caret" aria-hidden="true">expand_more</mat-icon>
+    </button>
+
+    <mat-menu #profileMenu="matMenu" xPosition="before">
+      <div class="tf-navbar__menu-header">
+        <strong>{{ user()?.displayName ?? 'Usuario no autenticado' }}</strong>
+        <span>{{ user()?.departamentoNombre ?? 'Sin departamento' }}</span>
+        <span>{{ roleLabel() }}</span>
+      </div>
+      <mat-divider />
+      <a mat-menu-item routerLink="/perfil">
+        <mat-icon>account_circle</mat-icon>
+        <span>Mi perfil</span>
+      </a>
+      <button mat-menu-item type="button" (click)="logoutClicked.emit()">
+        <mat-icon>logout</mat-icon>
+        <span>Cerrar sesión</span>
+      </button>
+    </mat-menu>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="tf-navbar__logout-btn"
+      aria-label="Cerrar sesión"
+      (click)="logoutClicked.emit()"
+    >
+      <mat-icon>logout</mat-icon>
+      <span class="tf-navbar__logout-label">Salir</span>
+    </button>
+  </div>
+</mat-toolbar>

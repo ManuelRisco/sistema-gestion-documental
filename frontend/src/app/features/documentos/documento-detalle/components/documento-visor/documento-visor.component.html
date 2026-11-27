@@ -1,0 +1,55 @@
+<section class="tf-visor">
+  <header class="tf-visor__header">
+    <div class="tf-visor__meta">
+      <h2 class="tf-visor__title">Vista previa</h2>
+      @if (version(); as ver) {
+        <span class="tf-visor__version">v{{ ver.numeroVersion }} · {{ ver.nombreOriginal }}</span>
+      }
+    </div>
+
+    @if (version()) {
+      <button mat-stroked-button type="button" (click)="onDownload()">
+        <mat-icon aria-hidden="true">download</mat-icon>
+        <span>Descargar</span>
+      </button>
+    }
+  </header>
+
+  @if (!version()) {
+    <app-empty-state icon="insert_drive_file" title="Sin versión de archivo" />
+  } @else if (loading()) {
+    <app-loading-state message="Cargando archivo..." />
+  } @else if (errorMessage(); as err) {
+    <app-empty-state
+      icon="visibility_off"
+      [title]="err"
+      actionLabel="Descargar"
+      (actionClicked)="onDownload()"
+    />
+  } @else if (previewKind() === 'unsupported') {
+    <app-empty-state
+      icon="description"
+      title="Vista previa no disponible para este formato"
+      description="Descarga el archivo para abrirlo en su aplicación correspondiente."
+      actionLabel="Descargar"
+      (actionClicked)="onDownload()"
+    />
+  } @else if (safeUrl(); as url) {
+    @if (previewKind() === 'pdf') {
+      <iframe
+        class="tf-visor__frame"
+        [src]="url"
+        [title]="'Vista previa de ' + version()!.nombreOriginal"
+      ></iframe>
+    } @else {
+      <div class="tf-visor__image-wrap">
+        <img
+          class="tf-visor__image"
+          [src]="url"
+          [alt]="version()!.nombreOriginal"
+          (error)="onImageLoadError()"
+        />
+      </div>
+    }
+  }
+</section>
