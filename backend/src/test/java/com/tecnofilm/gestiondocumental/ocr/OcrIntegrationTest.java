@@ -350,13 +350,22 @@ class OcrIntegrationTest {
         assertThat(recuperado.getEstado()).isEqualTo(EstadoOcr.COMPLETADO);
         assertThat(recuperado.getIntentos()).isGreaterThan(inicial.getIntentos());
 
-        // 12. Recuperación tras interrupción en PROCESANDO
+        // 12. Recuperación tras interrupción en PROCESANDO y cola PENDIENTE
         recuperado.setEstado(EstadoOcr.PROCESANDO);
         ocrResultadoRepository.save(recuperado);
         List<Long> idsRecuperados = ocrStateService.recuperarRegistrosInterrumpidos();
         assertThat(idsRecuperados).contains(recuperado.getId());
         ocrAsyncService.procesarSincrono(recuperado.getId());
         assertThat(ocrResultadoRepository.findById(recuperado.getId()).orElseThrow().getEstado())
+                .isEqualTo(EstadoOcr.COMPLETADO);
+
+        OcrResultado pendienteTrasReinicio = ocrResultadoRepository.findById(recuperado.getId()).orElseThrow();
+        pendienteTrasReinicio.setEstado(EstadoOcr.PENDIENTE);
+        ocrResultadoRepository.save(pendienteTrasReinicio);
+        List<Long> idsPendientesRecuperados = ocrStateService.recuperarRegistrosInterrumpidos();
+        assertThat(idsPendientesRecuperados).contains(pendienteTrasReinicio.getId());
+        ocrAsyncService.procesarSincrono(pendienteTrasReinicio.getId());
+        assertThat(ocrResultadoRepository.findById(pendienteTrasReinicio.getId()).orElseThrow().getEstado())
                 .isEqualTo(EstadoOcr.COMPLETADO);
 
         // 13. Prevención de ejecución simultánea duplicada

@@ -221,12 +221,15 @@ public class OcrStateService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public List<Long> recuperarRegistrosInterrumpidos() {
-        List<OcrResultado> interrumpidos = ocrResultadoRepository.findAllByEstado(EstadoOcr.PROCESANDO);
+        List<OcrResultado> pendientesOInterrumpidos = ocrResultadoRepository.findActivosByEstadoIn(
+                List.of(EstadoOcr.PROCESANDO, EstadoOcr.PENDIENTE));
         List<Long> ids = new ArrayList<>();
-        for (OcrResultado ocr : interrumpidos) {
-            ocr.setEstado(EstadoOcr.PENDIENTE);
-            ocr.setMensajeError("Recuperado automáticamente tras reinicio del servidor");
-            ocrResultadoRepository.save(ocr);
+        for (OcrResultado ocr : pendientesOInterrumpidos) {
+            if (ocr.getEstado() == EstadoOcr.PROCESANDO) {
+                ocr.setEstado(EstadoOcr.PENDIENTE);
+                ocr.setMensajeError("Recuperado automáticamente tras reinicio del servidor");
+                ocrResultadoRepository.save(ocr);
+            }
             ids.add(ocr.getId());
         }
         return ids;

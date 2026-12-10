@@ -2,6 +2,7 @@ package com.tecnofilm.gestiondocumental.ocr;
 
 import com.tecnofilm.gestiondocumental.entity.CategoriaDocumento;
 import com.tecnofilm.gestiondocumental.entity.Departamento;
+import com.tecnofilm.gestiondocumental.entity.OcrAnalisisPreliminar;
 import com.tecnofilm.gestiondocumental.entity.OcrResultado;
 import com.tecnofilm.gestiondocumental.entity.Rol;
 import com.tecnofilm.gestiondocumental.entity.Usuario;
@@ -12,6 +13,7 @@ import com.tecnofilm.gestiondocumental.repository.CategoriaDocumentoRepository;
 import com.tecnofilm.gestiondocumental.repository.DepartamentoRepository;
 import com.tecnofilm.gestiondocumental.repository.DocumentoRepository;
 import com.tecnofilm.gestiondocumental.repository.DocumentoVersionRepository;
+import com.tecnofilm.gestiondocumental.repository.OcrAnalisisPreliminarRepository;
 import com.tecnofilm.gestiondocumental.repository.OcrResultadoRepository;
 import com.tecnofilm.gestiondocumental.repository.RolRepository;
 import com.tecnofilm.gestiondocumental.repository.UsuarioRepository;
@@ -134,6 +136,9 @@ class DocumentoAnalisisIntegrationTest {
     @Autowired
     private OcrResultadoRepository ocrResultadoRepository;
 
+    @Autowired
+    private OcrAnalisisPreliminarRepository ocrAnalisisPreliminarRepository;
+
     private final List<Long> createdUserIds = new ArrayList<>();
     private final List<Long> createdDocIds = new ArrayList<>();
 
@@ -244,6 +249,24 @@ class DocumentoAnalisisIntegrationTest {
         JsonNode analysisJson = objectMapper.readTree(resAnalisis.getResponse().getContentAsString());
         String analysisId = analysisJson.path("analysisId").asString();
 
+        // El escaneo preliminar queda persistido en MariaDB (no solo en RAM)
+        OcrAnalisisPreliminar analisisPersistido = ocrAnalisisPreliminarRepository.findByAnalysisId(analysisId)
+                .orElseThrow();
+        assertThat(analisisPersistido.getConsumido()).isFalse();
+        assertThat(analisisPersistido.getTextoExtraido()).contains("F001-00004567");
+
+        // Re-analizar el mismo archivo reutiliza el registro persistido en BD sin duplicarlo
+        MvcResult resAnalisisRepetido = mockMvc.perform(multipart("/api/documentos/analizar")
+                        .file(new MockMultipartFile("archivo", "factura-f001.pdf", "application/pdf", facturaPdf))
+                        .session(session.httpSession())
+                        .cookie(session.xsrfCookie())
+                        .header("X-XSRF-TOKEN", session.xsrfHeader()))
+                .andExpect(status().isOk())
+                .andReturn();
+        String analysisIdRepetido = objectMapper.readTree(resAnalisisRepetido.getResponse().getContentAsString())
+                .path("analysisId").asString();
+        assertThat(analysisIdRepetido).isEqualTo(analysisId);
+
         // Registrar usando el mismo archivo y analysisId -> reutiliza OCR sin re-ejecutar en cola
         long docReutilizado = subirConAnalysisId(session, "Factura Reutilizada " + suffix, facturaPdf, analysisId);
         var verReutilizada = versionRepository.findByDocumentoIdAndEsActualTrue(docReutilizado).orElseThrow();
@@ -251,6 +274,13 @@ class DocumentoAnalisisIntegrationTest {
         assertThat(ocrReutilizado.getEstado()).isEqualTo(EstadoOcr.COMPLETADO);
         assertThat(ocrReutilizado.getMetodoExtraccion()).isEqualTo(MetodoExtraccionOcr.TEXTO_NATIVO);
         assertThat(ocrReutilizado.getTextoExtraido()).contains("F001-00004567");
+
+        OcrAnalisisPreliminar analisisConsumido = ocrAnalisisPreliminarRepository.findByAnalysisId(analysisId)
+                .orElseThrow();
+        assertThat(analisisConsumido.getConsumido()).isTrue();
+        assertThat(analisisConsumido.getConsumidoEn()).isNotNull();
+        assertThat(analisisConsumido.getDocumento()).isNotNull();
+        assertThat(analisisConsumido.getDocumento().getId()).isEqualTo(docReutilizado);
 
         // Mismo analysisId pero archivo distinto (otro hash) -> NO reutiliza resultado anterior
         byte[] otroPdf = crearPdfNativoMultilinea(List.of(
@@ -262,6 +292,45 @@ class DocumentoAnalisisIntegrationTest {
         OcrResultado ocrDif = esperarOcrTerminalPorVersion(verDif.getId());
         assertThat(ocrDif.getTextoExtraido()).contains("Contenido exclusivo archivo diferente");
         assertThat(ocrDif.getTextoExtraido()).doesNotContain("F001-00004567");
+    }
+
+    @Test
+    void deberiaReutilizarAnalisisPersistidoEnBdSinAnalysisId() throws Exception {
+        AuthSession session = login(respCont.getUsername(), TEST_PWD);
+
+        byte[] facturaPdf = crearPdfNativoMultilinea(List.of(
+                "INDUSTRIAS PACIFICO S.A.C.",
+                "RUC: 20601234565",
+                "FACTURA ELECTRONICA",
+                "F002-00009999",
+                "Persistencia sin id " + suffix
+        ));
+
+        MvcResult resAnalisis = mockMvc.perform(multipart("/api/documentos/analizar")
+                        .file(new MockMultipartFile("archivo", "factura-f002.pdf", "application/pdf", facturaPdf))
+                        .session(session.httpSession())
+                        .cookie(session.xsrfCookie())
+                        .header("X-XSRF-TOKEN", session.xsrfHeader()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String analysisId = objectMapper.readTree(resAnalisis.getResponse().getContentAsString())
+                .path("analysisId").asString();
+        assertThat(ocrAnalisisPreliminarRepository.findByAnalysisId(analysisId)).isPresent();
+
+        // Registrar el mismo archivo sin enviar analysisId (p.ej., tras reinicio de navegador/servidor)
+        long docId = subirConAnalysisId(session, "Factura Sin AnalysisId " + suffix, facturaPdf, null);
+        var ver = versionRepository.findByDocumentoIdAndEsActualTrue(docId).orElseThrow();
+        OcrResultado ocr = ocrResultadoRepository.findByVersionId(ver.getId()).orElseThrow();
+        assertThat(ocr.getEstado()).isEqualTo(EstadoOcr.COMPLETADO);
+        assertThat(ocr.getMetodoExtraccion()).isEqualTo(MetodoExtraccionOcr.TEXTO_NATIVO);
+        assertThat(ocr.getTextoExtraido()).contains("F002-00009999");
+
+        OcrAnalisisPreliminar consumido = ocrAnalisisPreliminarRepository.findByAnalysisId(analysisId).orElseThrow();
+        assertThat(consumido.getConsumido()).isTrue();
+        assertThat(consumido.getConsumidoEn()).isNotNull();
+        assertThat(consumido.getDocumento()).isNotNull();
+        assertThat(consumido.getDocumento().getId()).isEqualTo(docId);
     }
 
     @Test
@@ -359,14 +428,18 @@ class DocumentoAnalisisIntegrationTest {
                 }
                 """.formatted(nombre, catFact.getId(), deptoCont.getId());
 
-        MvcResult result = mockMvc.perform(multipart("/api/documentos")
-                        .file(new MockMultipartFile("metadata", "", MediaType.APPLICATION_JSON_VALUE,
-                                json.getBytes(StandardCharsets.UTF_8)))
-                        .file(new MockMultipartFile("archivo", "factura.pdf", "application/pdf", pdfBytes))
-                        .param("analysisId", analysisId)
-                        .session(session.httpSession())
-                        .cookie(session.xsrfCookie())
-                        .header("X-XSRF-TOKEN", session.xsrfHeader()))
+        var requestBuilder = multipart("/api/documentos")
+                .file(new MockMultipartFile("metadata", "", MediaType.APPLICATION_JSON_VALUE,
+                        json.getBytes(StandardCharsets.UTF_8)))
+                .file(new MockMultipartFile("archivo", "factura.pdf", "application/pdf", pdfBytes))
+                .session(session.httpSession())
+                .cookie(session.xsrfCookie())
+                .header("X-XSRF-TOKEN", session.xsrfHeader());
+        if (analysisId != null) {
+            requestBuilder.param("analysisId", analysisId);
+        }
+
+        MvcResult result = mockMvc.perform(requestBuilder)
                 .andExpect(status().isCreated())
                 .andReturn();
 

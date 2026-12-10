@@ -24,12 +24,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
  * Orquesta el análisis preliminar seguro de archivos PDF e imágenes antes del registro definitivo:
  * valida seguridad (MIME, tamaño, antivirus), extrae texto vía PDFBox/Tesseract, identifica
- * metadatos estructurados locales y almacena temporalmente el resultado por SHA-256 + analysisId.
+ * metadatos estructurados locales y persiste el resultado en MariaDB por SHA-256 + analysisId.
  */
 @Slf4j
 @Service
@@ -69,7 +70,9 @@ public class DocumentoAnalisisService {
         Path tempPath = cacheService.storeTempFile(archivo, validated);
 
         OcrExtractionResult ocrResult;
+        String analysisId = null;
         boolean extractionSucceeded = false;
+        boolean reusedFromDb = false;
         String extractionWarning = null;
 
         try {
@@ -107,27 +110,47 @@ public class DocumentoAnalisisService {
                         "Política de seguridad: se requiere un motor antivirus operativo con resultado LIMPIO");
             }
 
-            try {
-                if ("application/pdf".equals(validated.tipoMimeReal())) {
-                    ocrResult = pdfExtractionService.extract(tempPath);
-                } else {
-                    ocrResult = tesseractOcrEngine.recognizeImageFile(tempPath);
-                }
+            Optional<PreliminaryAnalysisCacheService.ReusableAnalysis> reusable =
+                    cacheService.findReusableForAnalysis(
+                            actual,
+                            sha256,
+                            validated.nombreOriginalSanitizado(),
+                            validated.tipoMimeReal()
+                    );
+            if (reusable.isPresent()) {
+                ocrResult = reusable.get().extractionResult();
+                analysisId = reusable.get().analysisId();
                 extractionSucceeded = true;
-            } catch (RuntimeException ex) {
-                log.warn("Fallo no bloqueante durante extracción preliminar OCR para usuario={}: {}",
-                        actual.getUsername(), sanitizeMessage(ex.getMessage()));
-                ocrResult = new OcrExtractionResult("", MetodoExtraccionOcr.NINGUNO, 0, null);
-                extractionWarning = "No se pudo ejecutar la extracción automática sobre el archivo. Ingresa los datos manualmente.";
+                reusedFromDb = true;
+            } else {
+                try {
+                    if ("application/pdf".equals(validated.tipoMimeReal())) {
+                        ocrResult = pdfExtractionService.extract(tempPath);
+                    } else {
+                        ocrResult = tesseractOcrEngine.recognizeImageFile(tempPath);
+                    }
+                    extractionSucceeded = true;
+                } catch (RuntimeException ex) {
+                    log.warn("Fallo no bloqueante durante extracción preliminar OCR para usuario={}: {}",
+                            actual.getUsername(), sanitizeMessage(ex.getMessage()));
+                    ocrResult = new OcrExtractionResult("", MetodoExtraccionOcr.NINGUNO, 0, null);
+                    extractionWarning = "No se pudo ejecutar la extracción automática sobre el archivo. Ingresa los datos manualmente.";
+                }
             }
         } finally {
             cacheService.deleteTempFileSilently(tempPath);
         }
 
         DocumentoMetadataExtractionService.ExtractedMetadata extracted = metadataExtractionService.extraer(ocrResult);
-        String analysisId = extractionSucceeded
-                ? cacheService.registerResult(actual.getId(), sha256, ocrResult)
-                : null;
+        if (extractionSucceeded && analysisId == null) {
+            analysisId = cacheService.registerResult(
+                    actual,
+                    sha256,
+                    validated.nombreOriginalSanitizado(),
+                    validated.tipoMimeReal(),
+                    ocrResult
+            );
+        }
 
         auditService.registrarEventoSeguridad(
                 actual.getId(),
@@ -140,7 +163,8 @@ public class DocumentoAnalisisService {
                         "sha256", sha256,
                         "metodoExtraccion", extracted.metodoExtraccion().name(),
                         "camposReconocidos", extracted.camposReconocidos().size(),
-                        "reutilizable", analysisId != null
+                        "reutilizable", analysisId != null,
+                        "reutilizadoDeBd", reusedFromDb
                 )
         );
 

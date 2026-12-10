@@ -108,7 +108,7 @@ public class OcrAsyncService {
         }
         List<Long> recuperados = ocrStateService.recuperarRegistrosInterrumpidos();
         if (!recuperados.isEmpty()) {
-            log.info("Recuperando {} registros OCR interrumpidos en estado PROCESANDO", recuperados.size());
+            log.info("Recuperando {} registros OCR pendientes/interrumpidos tras reinicio", recuperados.size());
             recuperados.forEach(id -> ocrTaskExecutor.execute(() -> procesarSincrono(id)));
         }
     }

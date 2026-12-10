@@ -1,13 +1,20 @@
 package com.tecnofilm.gestiondocumental.ocr;
 
 import com.tecnofilm.gestiondocumental.config.AppProperties;
+import com.tecnofilm.gestiondocumental.entity.Documento;
+import com.tecnofilm.gestiondocumental.entity.OcrAnalisisPreliminar;
+import com.tecnofilm.gestiondocumental.entity.Usuario;
+import com.tecnofilm.gestiondocumental.entity.enums.MetodoExtraccionOcr;
 import com.tecnofilm.gestiondocumental.exception.StorageException;
+import com.tecnofilm.gestiondocumental.repository.OcrAnalisisPreliminarRepository;
+import com.tecnofilm.gestiondocumental.repository.UsuarioRepository;
 import com.tecnofilm.gestiondocumental.storage.FileStorageService;
 import com.tecnofilm.gestiondocumental.storage.ValidatedFileInfo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -19,17 +26,16 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
-import java.util.Map;
-import java.util.Objects;
+import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
- * Administra almacenamiento temporal protegido de análisis preliminar y caché acotado
- * en memoria vinculado por (analysisId, userId, sha256) para evitar doble ejecución OCR.
+ * Administra almacenamiento temporal protegido de análisis preliminar y la persistencia
+ * directa en MariaDB de los resultados preliminares OCR vinculados por (analysisId, usuario, sha256)
+ * sin mantener resultados en memoria RAM.
  */
 @Slf4j
 @Service
@@ -38,7 +44,8 @@ public class PreliminaryAnalysisCacheService {
 
     private final AppProperties appProperties;
     private final FileStorageService fileStorageService;
-    private final Map<String, CachedOcrAnalysis> cache = new ConcurrentHashMap<>();
+    private final OcrAnalisisPreliminarRepository analisisRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public Path storeTempFile(MultipartFile file, ValidatedFileInfo validated) {
         Path tempRoot = getTempRootPath();
@@ -93,78 +100,155 @@ public class PreliminaryAnalysisCacheService {
         }
     }
 
+    /**
+     * Busca un escaneo preliminar previo válido en MariaDB para el mismo usuario y SHA-256.
+     * Si el análisis previo ya fue consumido al registrar un documento, crea una nueva entrada
+     * no consumida reutilizando el texto ya extraído para el nuevo flujo de registro.
+     */
+    @Transactional
+    public Optional<ReusableAnalysis> findReusableForAnalysis(
+            Usuario owner,
+            String sha256,
+            String nombreOriginal,
+            String tipoMime
+    ) {
+        if (owner == null || owner.getId() == null || sha256 == null || sha256.isBlank()) {
+            return Optional.empty();
+        }
+        String normalizedSha = normalizeSha(sha256);
+        Optional<OcrAnalisisPreliminar> existingOpt = analisisRepository
+                .findFirstByUsuarioIdAndSha256OrderByCreadoEnDesc(owner.getId(), normalizedSha);
+        if (existingOpt.isEmpty()) {
+            return Optional.empty();
+        }
+
+        OcrAnalisisPreliminar existing = existingOpt.get();
+        if (!isReusableExtraction(existing)) {
+            return Optional.empty();
+        }
+
+        OcrExtractionResult extractionResult = toExtractionResult(existing);
+        if (!Boolean.TRUE.equals(existing.getConsumido())) {
+            return Optional.of(new ReusableAnalysis(existing.getAnalysisId(), extractionResult));
+        }
+
+        OcrAnalisisPreliminar cloned = OcrAnalisisPreliminar.builder()
+                .analysisId(UUID.randomUUID().toString())
+                .usuario(owner)
+                .sha256(normalizedSha)
+                .nombreOriginal(truncate(nombreOriginal, 255))
+                .tipoMime(truncate(tipoMime, 120))
+                .metodoExtraccion(existing.getMetodoExtraccion())
+                .textoExtraido(existing.getTextoExtraido())
+                .paginasProcesadas(existing.getPaginasProcesadas())
+                .confianzaPromedio(existing.getConfianzaPromedio())
+                .consumido(Boolean.FALSE)
+                .build();
+        OcrAnalisisPreliminar saved = analisisRepository.save(cloned);
+        return Optional.of(new ReusableAnalysis(saved.getAnalysisId(), extractionResult));
+    }
+
+    @Transactional
     public String registerResult(Long ownerUserId, String sha256, OcrExtractionResult extractionResult) {
-        if (ownerUserId == null || sha256 == null || sha256.isBlank() || extractionResult == null) {
+        if (ownerUserId == null) {
             return null;
         }
-        evictExpiredCacheEntries();
-        enforceMaxCapacity();
+        Usuario owner = usuarioRepository.getReferenceById(ownerUserId);
+        return registerResult(owner, sha256, null, null, extractionResult);
+    }
 
-        long ttlMinutes = Math.max(1, appProperties.getOcr().getAnalysisTtlMinutes());
-        Instant now = Instant.now();
+    @Transactional
+    public String registerResult(
+            Usuario owner,
+            String sha256,
+            String nombreOriginal,
+            String tipoMime,
+            OcrExtractionResult extractionResult
+    ) {
+        if (owner == null || owner.getId() == null || sha256 == null || sha256.isBlank() || extractionResult == null) {
+            return null;
+        }
+
         String analysisId = UUID.randomUUID().toString();
-        cache.put(
-                analysisId,
-                new CachedOcrAnalysis(
-                        analysisId,
-                        ownerUserId,
-                        sha256,
-                        extractionResult,
-                        now,
-                        now.plus(Duration.ofMinutes(ttlMinutes))
-                )
-        );
+        OcrAnalisisPreliminar entity = OcrAnalisisPreliminar.builder()
+                .analysisId(analysisId)
+                .usuario(owner)
+                .sha256(normalizeSha(sha256))
+                .nombreOriginal(truncate(nombreOriginal, 255))
+                .tipoMime(truncate(tipoMime, 120))
+                .metodoExtraccion(extractionResult.metodoExtraccion() != null
+                        ? extractionResult.metodoExtraccion()
+                        : MetodoExtraccionOcr.NINGUNO)
+                .textoExtraido(extractionResult.textoExtraido())
+                .paginasProcesadas(Math.max(0, extractionResult.paginasProcesadas()))
+                .confianzaPromedio(extractionResult.confianzaPromedio())
+                .consumido(Boolean.FALSE)
+                .build();
+        analisisRepository.save(entity);
         return analysisId;
     }
 
+    @Transactional
     public Optional<OcrExtractionResult> consumeIfMatches(String analysisId, Long ownerUserId, String sha256) {
-        if (analysisId == null || analysisId.isBlank() || ownerUserId == null || sha256 == null || sha256.isBlank()) {
+        return consumeIfMatches(analysisId, ownerUserId, sha256, null);
+    }
+
+    /**
+     * Consume un análisis preliminar persistido en MariaDB verificando usuario y SHA-256.
+     * Si no se recibió analysisId (por ejemplo, tras recargar navegador o reiniciar sesión),
+     * busca el último análisis no consumido para el mismo usuario y SHA-256.
+     */
+    @Transactional
+    public Optional<OcrExtractionResult> consumeIfMatches(
+            String analysisId,
+            Long ownerUserId,
+            String sha256,
+            Documento documento
+    ) {
+        if (ownerUserId == null || sha256 == null || sha256.isBlank()) {
             return Optional.empty();
         }
-        CachedOcrAnalysis entry = cache.remove(analysisId.trim());
-        if (entry == null) {
+        String normalizedSha = normalizeSha(sha256);
+
+        Optional<OcrAnalisisPreliminar> entryOpt;
+        if (analysisId != null && !analysisId.isBlank()) {
+            entryOpt = analisisRepository
+                    .findByAnalysisIdAndUsuarioIdAndConsumidoFalse(analysisId.trim(), ownerUserId)
+                    .filter(entry -> entry.getSha256() != null && entry.getSha256().equalsIgnoreCase(normalizedSha));
+        } else {
+            entryOpt = analisisRepository
+                    .findFirstByUsuarioIdAndSha256AndConsumidoFalseOrderByCreadoEnDesc(ownerUserId, normalizedSha);
+        }
+
+        if (entryOpt.isEmpty()) {
             return Optional.empty();
         }
-        if (entry.expiresAt().isBefore(Instant.now())) {
-            return Optional.empty();
-        }
-        if (!Objects.equals(entry.ownerUserId(), ownerUserId)
-                || !entry.sha256().equalsIgnoreCase(sha256)) {
-            return Optional.empty();
-        }
-        return Optional.of(entry.extractionResult());
+
+        OcrAnalisisPreliminar entry = entryOpt.get();
+        entry.setConsumido(Boolean.TRUE);
+        entry.setConsumidoEn(LocalDateTime.now());
+        entry.setDocumento(documento);
+        analisisRepository.save(entry);
+        return Optional.of(toExtractionResult(entry));
     }
 
     @Scheduled(fixedDelayString = "${app.ocr.analysis-cleanup-interval-ms:300000}")
+    @Transactional
     public void cleanupExpired() {
-        evictExpiredCacheEntries();
         cleanupOrphanTempFiles();
+        int retentionDays = appProperties.getOcr().getAnalysisRetentionDays();
+        if (retentionDays > 0) {
+            LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
+            int deleted = analisisRepository.deleteUnconsumedOlderThan(cutoff);
+            if (deleted > 0) {
+                log.info("Limpieza de {} análisis preliminares OCR no consumidos anteriores a {} días",
+                        deleted, retentionDays);
+            }
+        }
     }
 
     public Path getTempRootPath() {
         return Paths.get(appProperties.getStorage().getTempAnalysisPath()).toAbsolutePath().normalize();
-    }
-
-    int getCacheSize() {
-        return cache.size();
-    }
-
-    private void evictExpiredCacheEntries() {
-        Instant now = Instant.now();
-        cache.entrySet().removeIf(entry -> entry.getValue().expiresAt().isBefore(now));
-    }
-
-    private void enforceMaxCapacity() {
-        int maxEntries = Math.max(10, appProperties.getOcr().getAnalysisMaxCacheEntries());
-        while (cache.size() >= maxEntries) {
-            Optional<String> oldestKey = cache.values().stream()
-                    .min(Comparator.comparing(CachedOcrAnalysis::createdAt))
-                    .map(CachedOcrAnalysis::analysisId);
-            if (oldestKey.isEmpty()) {
-                break;
-            }
-            cache.remove(oldestKey.get());
-        }
     }
 
     private void cleanupOrphanTempFiles() {
@@ -190,13 +274,37 @@ public class PreliminaryAnalysisCacheService {
         }
     }
 
-    private record CachedOcrAnalysis(
-            String analysisId,
-            Long ownerUserId,
-            String sha256,
-            OcrExtractionResult extractionResult,
-            Instant createdAt,
-            Instant expiresAt
-    ) {
+    private boolean isReusableExtraction(OcrAnalisisPreliminar entry) {
+        return entry.getMetodoExtraccion() != null
+                && entry.getMetodoExtraccion() != MetodoExtraccionOcr.NINGUNO
+                && entry.getTextoExtraido() != null
+                && !entry.getTextoExtraido().isBlank();
+    }
+
+    private OcrExtractionResult toExtractionResult(OcrAnalisisPreliminar entry) {
+        return new OcrExtractionResult(
+                entry.getTextoExtraido() != null ? entry.getTextoExtraido() : "",
+                entry.getMetodoExtraccion() != null ? entry.getMetodoExtraccion() : MetodoExtraccionOcr.NINGUNO,
+                entry.getPaginasProcesadas() != null ? entry.getPaginasProcesadas() : 0,
+                entry.getConfianzaPromedio()
+        );
+    }
+
+    private String normalizeSha(String sha256) {
+        return sha256.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String truncate(String value, int maxLen) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        return trimmed.length() <= maxLen ? trimmed : trimmed.substring(0, maxLen);
+    }
+
+    public record ReusableAnalysis(String analysisId, OcrExtractionResult extractionResult) {
     }
 }

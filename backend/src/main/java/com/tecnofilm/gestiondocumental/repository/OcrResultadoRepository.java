@@ -22,6 +22,17 @@ public interface OcrResultadoRepository extends JpaRepository<OcrResultado, Long
 
     List<OcrResultado> findAllByEstado(EstadoOcr estado);
 
+    @Query("""
+            SELECT o
+            FROM OcrResultado o
+            JOIN o.documento d
+            WHERE o.estado IN :estados
+              AND d.eliminadoEn IS NULL
+              AND d.estado <> com.tecnofilm.gestiondocumental.entity.enums.EstadoDocumento.ELIMINADO
+            ORDER BY o.creadoEn ASC
+            """)
+    List<OcrResultado> findActivosByEstadoIn(@Param("estados") List<EstadoOcr> estados);
+
     long countByEstado(EstadoOcr estado);
 
     @Modifying

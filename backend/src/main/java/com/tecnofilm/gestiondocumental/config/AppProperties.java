@@ -67,7 +67,7 @@ public class AppProperties {
         private int poolMaxSize = 4;
         private int poolQueueCapacity = 100;
         private int analysisTtlMinutes = 30;
-        private int analysisMaxCacheEntries = 200;
+        private int analysisRetentionDays = 0;
         private long analysisCleanupIntervalMs = 300000L;
     }
 

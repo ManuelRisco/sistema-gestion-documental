@@ -105,7 +105,8 @@ public class DocumentoVersionService {
         Optional<OcrExtractionResult> cachedAnalysis = preliminaryAnalysisCacheService.consumeIfMatches(
                 analysisId,
                 actual.getId(),
-                almacenado.stored().sha256()
+                almacenado.stored().sha256(),
+                documento
         );
         if (cachedAnalysis.isPresent()) {
             ocrStateService.crearCompletadoDesdeAnalisis(documento, guardada, cachedAnalysis.get(), actual);
