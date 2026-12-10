@@ -22,11 +22,75 @@ Aplicación web corporativa para el registro, clasificación, control de acceso,
 
 ```text
 .
-├── backend/       # API REST Spring Boot 4.2.0 (Java 25 + Maven)
-├── frontend/      # Aplicación SPA Angular 21 + Material + Vitest
-├── database/      # Esquema SQL, datos semilla y migraciones idempotentes
-├── docs/          # Guías técnicas de OCR y seguridad Angular/Spring
-└── .env.example   # Plantilla de variables de entorno
+├── backend/                                        # API REST Spring Boot 4.2.0 (Java 25 + Maven)
+│   ├── pom.xml                                     # Dependencias (Spring, PDFBox, Tess4J, Tika, OpenAPI)
+│   ├── mvnw / mvnw.cmd                             # Maven Wrapper
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/tecnofilm/gestiondocumental/
+│       │   │   ├── audit/                          # Registro de auditoría y catálogo de acciones (AuditService, AuditAction)
+│       │   │   ├── config/                         # Propiedades tipadas (AppProperties), async, OpenAPI y CORS
+│       │   │   ├── controller/                     # Endpoints REST (/api/auth, /api/documentos, /api/ocr, /api/auditoria, etc.)
+│       │   │   ├── dto/                            # Contratos request/response por módulo (auth, documento, ocr, usuario, etc.)
+│       │   │   ├── entity/                         # Entidades JPA y enumeraciones (entity/enums)
+│       │   │   ├── exception/                      # Excepciones de negocio y manejador global de errores HTTP
+│       │   │   ├── mapper/                         # Conversión entre entidades y DTOs
+│       │   │   ├── ocr/                            # Motor OCR (PDFBox, Tess4J, Tika), preprocesamiento, análisis preliminar y cola asíncrona
+│       │   │   ├── repository/                     # Repositorios Spring Data JPA y consultas FULLTEXT / especificaciones
+│       │   │   ├── security/                       # Spring Security, sesiones, CSRF, rate limiting y autorización documental
+│       │   │   ├── service/                        # Lógica de negocio (documentos, versiones, permisos, usuarios, dashboard, etc.)
+│       │   │   └── storage/                        # Almacenamiento físico externo, SHA-256, validación de archivos y antivirus/
+│       │   └── resources/
+│       │       └── application.properties          # Configuración base enlazada a .env
+│       └── test/java/com/tecnofilm/gestiondocumental/
+│           ├── audit/                              # Pruebas de integración de auditoría y perfil
+│           ├── controller/                         # Pruebas MockMvc de controladores REST
+│           ├── dashboard/                          # Pruebas de métricas del dashboard por rol
+│           ├── documento/                          # Pruebas de registro, detalle, versiones y permisos
+│           ├── ocr/                                # Pruebas de análisis preliminar, OCR y búsqueda FULLTEXT
+│           ├── security/                           # Pruebas de autenticación, CSRF y matriz de acceso RBAC
+│           ├── service/                            # Pruebas de servicios de dominio y administración
+│           └── storage/                            # Pruebas de almacenamiento, duplicados y seguridad de archivos
+├── frontend/                                       # Aplicación SPA Angular 21 + Angular Material + Vitest
+│   ├── package.json                                # Dependencias y scripts npm
+│   ├── angular.json                                # Configuración de build, presupuestos y pruebas
+│   ├── proxy.conf.json                             # Proxy de desarrollo para /api hacia el backend
+│   └── src/
+│       ├── environments/                           # Configuración de entorno (apiBaseUrl)
+│       ├── styles/                                 # Tokens y estilos globales del tema Tecnofilm
+│       └── app/
+│           ├── core/
+│           │   ├── guards/                         # AuthGuard, RoleGuard y control de cambio obligatorio de contraseña
+│           │   ├── interceptors/                   # Credenciales, token CSRF y manejo centralizado de errores HTTP
+│           │   ├── models/                         # Interfaces TypeScript alineadas con los DTOs del backend
+│           │   ├── services/                       # Clientes HTTP (Auth, Documento, Ocr, Auditoria, Dashboard, catálogos)
+│           │   └── validators/                     # Validadores reutilizables (política de contraseñas)
+│           ├── layout/                             # Shell principal (main-layout, navbar, sidebar y navegación por rol)
+│           ├── shared/                             # Componentes, directivas, pipes y utilidades compartidas
+│           └── features/
+│               ├── auth/                           # login y force-change-password
+│               ├── dashboard/                      # Panel operativo y gráficos por rol
+│               ├── documentos/
+│               │   ├── documentos-list/            # Listado paginado con filtros
+│               │   ├── documento-registro/         # Alta con análisis OCR preliminar, autorellenado y permisos iniciales
+│               │   └── documento-detalle/          # Detalle, edición y pestañas (visor, versiones, ocr, permisos)
+│               ├── busqueda/busqueda-avanzada/     # Búsqueda combinada por metadatos y FULLTEXT OCR
+│               ├── ocr/ocr-panel/                  # Monitoreo de estado OCR y documentos pendientes/procesados
+│               ├── usuarios/                       # Administración de usuarios y roles (ADMIN_TI)
+│               ├── departamentos/                  # Administración de departamentos
+│               ├── categorias/                     # Administración de categorías documentales
+│               ├── auditoria/                      # Consulta de auditoría inmutable y diálogo de detalle (ADMIN_TI)
+│               └── perfil/                         # Consulta de datos propios y cambio voluntario de contraseña
+├── database/
+│   ├── 01_schema.sql                               # Esquema completo MariaDB (tablas, FKs, índices FULLTEXT y triggers)
+│   ├── 02_seed.sql                                 # Datos iniciales (roles, departamentos, categorías y usuarios base)
+│   ├── 03_ocr_correccion_migration.sql             # Migración idempotente para texto_corregido + índice FULLTEXT
+│   └── 03_ocr_analisis_preliminares.sql            # Migración idempotente para persistir análisis preliminares OCR
+├── docs/
+│   ├── configuracion-ocr-tesseract.md              # Instalación y configuración de Tesseract / Tess4J (spa.traineddata)
+│   └── integracion-seguridad-angular21.md          # Contrato de sesiones, CSRF y seguridad Angular 21 + Spring Security
+├── .env.example                                    # Plantilla de variables de entorno (sin credenciales reales)
+└── README.md                                       # Documentación principal del repositorio
 ```
 
 ## Requisitos previos
